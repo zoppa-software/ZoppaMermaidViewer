@@ -1,4 +1,3 @@
-using MermaidSvgWpf;
 using Microsoft.Web.WebView2.Core;
 using System.IO;
 using System.Text.Json;
