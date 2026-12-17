@@ -32,7 +32,8 @@ namespace ZoppaMermaidViewer
                     // JSON 以外の Mermaid ディレクティブはコード内に保持する。
                 }
             }
-            return new(source, DefaultSettings);
+            // 読み込んだ図に設定を追加せず、元のフロントマターや指示を優先する。
+            return new(source, "{}");
         }
 
         public string Compose()
@@ -44,6 +45,11 @@ namespace ZoppaMermaidViewer
                 {
                     throw new FormatException("設定には JSON オブジェクトを入力してください。");
                 }
+                if (!settings.RootElement.EnumerateObject().MoveNext())
+                {
+                    return Code;
+                }
+
                 string json = JsonSerializer.Serialize(settings.RootElement).Replace("%", @"\u0025");
                 return Code.Insert(HeaderLength(Code), "%%{init: " + json + "}%%\r\n");
             }

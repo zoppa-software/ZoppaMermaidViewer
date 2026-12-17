@@ -32,7 +32,7 @@ namespace ZoppaMermaidViewer.Tests
         public void Parse_NonJsonDirective_KeepsOriginalSource()
         {
             const string source = "%%{init: {'theme': 'dark'}}%%\ngraph TD";
-            Assert.Equal(new MermaidDocument(source, MermaidDocument.DefaultSettings), MermaidDocument.Parse(source));
+            Assert.Equal(new MermaidDocument(source, "{}"), MermaidDocument.Parse(source));
         }
 
         [Fact]
@@ -43,12 +43,16 @@ namespace ZoppaMermaidViewer.Tests
             Assert.Contains("3 行目", error.Message);
         }
 
-        [Fact]
-        public void Compose_PlainCode_AddsDefaultTheme()
+        [Theory]
+        [InlineData("graph TD")]
+        [InlineData("---\nconfig:\n  theme: dark\n---\nflowchart LR\nA --> B")]
+        [InlineData("%%{init: {'theme': 'dark'}}%%\ngraph TD")]
+        public void Compose_NoEditorSettings_PreservesOriginalSource(string source)
         {
-            var document = MermaidDocument.Parse("graph TD");
-            Assert.Equal("{\r\n  \"theme\": \"default\"\r\n}", document.Settings);
-            Assert.Equal("%%{init: {\"theme\":\"default\"}}%%\r\ngraph TD", document.Compose());
+            var document = MermaidDocument.Parse(source);
+
+            Assert.Equal("{}", document.Settings);
+            Assert.Equal(source, document.Compose());
         }
 
         [Theory]

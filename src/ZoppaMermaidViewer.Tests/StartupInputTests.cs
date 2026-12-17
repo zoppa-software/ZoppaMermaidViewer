@@ -1,3 +1,4 @@
+using Abnf;
 using Xunit;
 
 namespace ZoppaMermaidViewer.Tests
@@ -35,6 +36,27 @@ namespace ZoppaMermaidViewer.Tests
             var input = StartupInput.Load(args);
             Assert.NotNull(input.Error);
             Assert.Null(input.OutputPath);
+        }
+
+        [Theory]
+        [InlineData(@"\\server\share\申請 フロー.mmd")]
+        [InlineData(@"\\server\share\設計\申請.mmd")]
+        [InlineData("//server/share/申請.mmd")]
+        [InlineData(@"C:\図\申請.mmd")]
+        public void Parse_FileArgument_PreservesFullPath(string path)
+        {
+            var parsed = AbnfCommandParser.ParseOrThrow(StartupInput.CommandRule, "arguments", [path]);
+
+            Assert.Equal(path, parsed["mermaid-file"].Single().Value);
+        }
+
+        [Theory]
+        [InlineData(@"\\server")]
+        [InlineData(@"\\server\share")]
+        [InlineData(@"\\server\share\")]
+        public void Parse_IncompleteUncPath_RejectsArgument(string path)
+        {
+            Assert.Null(AbnfCommandParser.Parse(StartupInput.CommandRule, "arguments", [path]));
         }
 
         [Fact]

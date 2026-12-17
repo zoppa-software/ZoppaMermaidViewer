@@ -126,7 +126,7 @@ namespace ZoppaMermaidViewer
                 return;
             }
 
-            var input = StartupInput.Load([dialog.FileName]);
+            var input = StartupInput.LoadFile(dialog.FileName);
             if (input.Error != null)
             {
                 MessageBox.Show(this, input.Error, "読み込みエラー");
