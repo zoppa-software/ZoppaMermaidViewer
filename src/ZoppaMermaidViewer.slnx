@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ABNF/Abnf.csproj" />
+  <Project Path="ZoppaMermaidViewer.Tests/ZoppaMermaidViewer.Tests.csproj" />
+  <Project Path="ZoppaMermaidViewer/ZoppaMermaidViewer.csproj" />
+</Solution>

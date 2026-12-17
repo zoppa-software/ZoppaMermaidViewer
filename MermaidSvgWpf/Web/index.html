@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mermaid プレビュー</title>
+<style>
+html { color-scheme: light; }
+body { margin: 0; background: #fff; color: #253248; font: 15px system-ui, sans-serif; }
+#preview { box-sizing: border-box; height: 100vh; padding: 20px; overflow: auto; }
+#preview svg { display: block; margin: 12px auto; }
+</style>
+<script defer src="mermaid.min.js"></script>
+<script defer src="render.js"></script>
+</head>
+<body><main id="preview" aria-live="polite">プレビューを準備しています…</main></body>
+</html>
