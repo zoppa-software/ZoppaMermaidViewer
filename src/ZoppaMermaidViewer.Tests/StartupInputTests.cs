@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text;
 using Xunit;
 
 namespace ZoppaMermaidViewer.Tests
@@ -43,11 +45,47 @@ namespace ZoppaMermaidViewer.Tests
         [Theory]
         [InlineData("--help")]
         [InlineData("-h", "diagram.mmd")]
-        public void Load_HelpOption_ReturnsHelpMessage(params string[] args)
+        public void Load_HelpOption_SkipsReadingInput(params string[] args)
         {
             var input = StartupInput.Load(args);
 
-            Assert.Equal(new StartupInput(Error: "ヘルプを表示します。"), input);
+            Assert.Equal(new StartupInput(ShowHelp: true), input);
+        }
+
+        [Theory]
+        [InlineData("--help")]
+        [InlineData("-h")]
+        public async Task Startup_HelpOption_PrintsUsageAndExitsSuccessfully(string option)
+        {
+            var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZoppaMermaidViewer.exe"))
+            {
+                ArgumentList = { option },
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            using var process = Process.Start(start)!;
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            try
+            {
+                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            }
+            catch (TimeoutException)
+            {
+                process.Kill(entireProcessTree: true);
+                throw;
+            }
+
+            Assert.Equal(0, process.ExitCode);
+            Assert.Empty(await error);
+            string help = await output;
+            Assert.Contains("使い方", help);
+            Assert.Contains("--help, -h", help);
+            Assert.Contains("--svg-output sample.svg sample.mmd", help);
+            Assert.Contains("--excel-output sample.xlsx sample.mmd", help);
         }
 
         [Theory]

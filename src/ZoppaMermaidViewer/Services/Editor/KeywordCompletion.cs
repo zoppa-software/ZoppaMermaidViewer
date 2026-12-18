@@ -17,7 +17,8 @@ namespace ZoppaMermaidViewer
         }
 
         private sealed record Catalog(Dictionary<string, string> Aliases, Dictionary<string, string> Diagrams,
-            Dictionary<string, string> Directions, Dictionary<string, Group> Groups)
+            Dictionary<string, string> Directions, Dictionary<string, Group> Groups,
+            Dictionary<string, Dictionary<string, Setting>>? Settings = null)
         {
             public Group? GetGroup(string diagram) => Groups.GetValueOrDefault(Aliases.GetValueOrDefault(diagram, diagram));
         }
@@ -56,6 +57,8 @@ namespace ZoppaMermaidViewer
             }) ?? throw new JsonException("補完データが空です。");
 
             if (data.Diagrams.Count == 0 || data.Directions.Count == 0 || data.Groups.Count == 0 ||
+                data.Settings?.Values.Any(section => section == null || section.Values.Any(setting =>
+                    setting == null || setting.Values.Length == 0)) == true ||
                 data.Aliases.Values.Any(name => name == null || !data.Groups.ContainsKey(name)) ||
                 data.Groups.Values.Any(group => group == null ||
                     group.Nodes.Values.Any(node => node == null || string.IsNullOrWhiteSpace(node.Template)) ||
@@ -77,7 +80,9 @@ namespace ZoppaMermaidViewer
                 var group = Data.GetGroup(Diagram);
                 foreach (string keyword in Items)
                 {
-                    if (group == null)
+                    if (SettingsChoices != null)
+                        yield return SettingsChoices[keyword].Suggestion;
+                    else if (group == null)
                         yield return new(keyword, Data.Directions.GetValueOrDefault(keyword) ?? Data.Diagrams[keyword], "キーワード");
                     else if (group.Nodes.TryGetValue(keyword, out var node))
                         yield return new(keyword, node.Description, "図形");
@@ -95,6 +100,7 @@ namespace ZoppaMermaidViewer
 
         internal string InsertionText(string keyword, string source)
         {
+            if (SettingsChoices != null) return SettingsChoices[keyword].Insertion;
             var group = Data.GetGroup(Diagram);
             if (group == null) return keyword;
             string template;

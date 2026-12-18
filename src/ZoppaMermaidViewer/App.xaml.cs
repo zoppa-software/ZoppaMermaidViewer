@@ -12,6 +12,13 @@ namespace ZoppaMermaidViewer
             base.OnStartup(e);
 
             var input = StartupInput.Load(e.Args);
+            if (input.ShowHelp)
+            {
+                CommandLineHelp.Print();
+                Shutdown(0);
+                return;
+            }
+
             if (e.Args.Any(StartupInput.IsOutputOption))
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;

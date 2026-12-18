@@ -1,4 +1,68 @@
 {
+    "Settings": {
+        "$": {
+            "theme": { "Description": "テーマ", "Values": ["default","dark","forest","neutral","base"] },
+            "themeVariables": { "Description": "テーマの色やフォント", "Values": [{}] },
+            "layout": { "Description": "レイアウト方式", "Values": ["dagre"] },
+            "look": { "Description": "図形の描画スタイル", "Values": ["classic","handDrawn"] },
+            "fontFamily": { "Description": "フォント名", "Values": ["Meiryo","Yu Gothic UI","Arial"] },
+            "flowchart": { "Description": "フローチャートの設定", "Values": [{}] },
+            "sequence": { "Description": "シーケンス図の設定", "Values": [{}] },
+            "gantt": { "Description": "ガントチャートの設定", "Values": [{}] },
+            "pie": { "Description": "円グラフの設定", "Values": [{}] },
+            "er": { "Description": "ER 図の設定", "Values": [{}] },
+            "class": { "Description": "クラス図の設定", "Values": [{}] },
+            "state": { "Description": "状態遷移図の設定", "Values": [{}] }
+        },
+        "themeVariables": {
+            "primaryColor": { "Description": "図形の背景色", "Values": ["#DBEAFE","#DCFCE7","#FEF3C7"] },
+            "primaryBorderColor": { "Description": "図形の枠線色", "Values": ["#2563EB","#15803D"] },
+            "primaryTextColor": { "Description": "図形の文字色", "Values": ["#153F72","#111827"] },
+            "lineColor": { "Description": "接続線の色", "Values": ["#376BA4","#374151"] },
+            "secondaryColor": { "Description": "補助色", "Values": ["#E0F2FE"] },
+            "tertiaryColor": { "Description": "第3の色", "Values": ["#F1F5F9"] },
+            "background": { "Description": "背景色", "Values": ["#FFFFFF","#F8FAFC"] },
+            "fontSize": { "Description": "文字サイズ", "Values": ["16px","14px","18px","20px","24px"] },
+            "fontFamily": { "Description": "フォント名", "Values": ["Meiryo","Yu Gothic UI","Arial"] }
+        },
+        "flowchart": {
+            "nodeSpacing": { "Description": "ノード間の間隔", "Values": [50,80,100] },
+            "rankSpacing": { "Description": "階層間の間隔", "Values": [50,80,100] },
+            "curve": { "Description": "接続線の種類", "Values": ["linear","basis","step","stepBefore","stepAfter","cardinal"] },
+            "padding": { "Description": "ノード内の余白", "Values": [15,10,20] },
+            "diagramPadding": { "Description": "図の周囲の余白", "Values": [8,16,24] },
+            "useMaxWidth": { "Description": "表示幅に合わせる", "Values": [true,false] }
+        },
+        "sequence": {
+            "showSequenceNumbers": { "Description": "メッセージに連番を付ける", "Values": [true,false] },
+            "mirrorActors": { "Description": "下端にも参加者を表示", "Values": [true,false] },
+            "actorMargin": { "Description": "参加者の間隔", "Values": [50,80,100] },
+            "messageMargin": { "Description": "メッセージの間隔", "Values": [35,50,70] },
+            "wrap": { "Description": "長い文字列を折り返す", "Values": [true,false] },
+            "useMaxWidth": { "Description": "表示幅に合わせる", "Values": [true,false] }
+        },
+        "gantt": {
+            "barHeight": { "Description": "バーの高さ", "Values": [20,30] },
+            "barGap": { "Description": "バーの間隔", "Values": [4,8] },
+            "fontSize": { "Description": "文字サイズ", "Values": [12,16] }
+        },
+        "pie": {
+            "textPosition": { "Description": "ラベルの位置", "Values": [0.75,0.5] },
+            "useMaxWidth": { "Description": "表示幅に合わせる", "Values": [true,false] }
+        },
+        "er": {
+            "layoutDirection": { "Description": "配置方向", "Values": ["TB","LR","BT","RL"] },
+            "entityPadding": { "Description": "エンティティ内の余白", "Values": [15,20] }
+        },
+        "class": {
+            "hideEmptyMembersBox": { "Description": "空のメンバー欄を隠す", "Values": [true,false] },
+            "useMaxWidth": { "Description": "表示幅に合わせる", "Values": [true,false] }
+        },
+        "state": {
+            "useMaxWidth": { "Description": "表示幅に合わせる", "Values": [true,false] },
+            "padding": { "Description": "状態の余白", "Values": [8,16] }
+        }
+    },
     "Aliases": {
         "graph": "flowchart",
         "stateDiagram": "stateDiagram-v2"

@@ -5,7 +5,7 @@ namespace ZoppaMermaidViewer
 {
     internal sealed record MermaidDocument(string Code, string Settings)
     {
-        public const string DefaultSettings = "{\r\n  \"theme\": \"default\"\r\n}";
+        public const string DefaultSettings = "{\r\n    \"theme\": \"default\"\r\n}";
 
         private static int HeaderLength(string code)
         {

@@ -47,7 +47,7 @@ namespace ZoppaMermaidViewer.Tests
         public void Compose_PlainCode_AddsDefaultTheme()
         {
             var document = MermaidDocument.Parse("graph TD");
-            Assert.Equal("{\r\n  \"theme\": \"default\"\r\n}", document.Settings);
+            Assert.Equal("{\r\n    \"theme\": \"default\"\r\n}", document.Settings);
             Assert.Equal("%%{init: {\"theme\":\"default\"}}%%\r\ngraph TD", document.Compose());
         }
 

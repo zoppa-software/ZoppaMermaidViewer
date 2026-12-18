@@ -8,8 +8,8 @@ namespace ZoppaMermaidViewer.Tests
         public void Scan_DefaultSettings_DistinguishesKeyAndValue()
         {
             var tokens = JsonHighlighting.Scan(MermaidDocument.DefaultSettings)[1];
-            Assert.Equal(new Highlight(2, 7, TokenKind.Keyword), tokens[0]);
-            Assert.Equal(new Highlight(11, 9, TokenKind.String), tokens[1]);
+            Assert.Equal(new Highlight(4, 7, TokenKind.Keyword), tokens[0]);
+            Assert.Equal(new Highlight(13, 9, TokenKind.String), tokens[1]);
         }
 
         [Fact]
