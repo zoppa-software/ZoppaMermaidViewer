@@ -34,89 +34,63 @@
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         </Style>
         <Style x:Key="RoundedButton" TargetType="ButtonBase">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#B5CDE6" />
+            <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
             <Setter Property="FocusVisualStyle">
                 <Setter.Value>
                     <Style TargetType="Control">
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Control">
-                                    <Rectangle Margin="3" RadiusX="3" RadiusY="3" IsHitTestVisible="False"
-                                               Stroke="#4783C2" StrokeThickness="1"
-                                               StrokeDashArray="1,3" StrokeDashCap="Round" />
+                                    <Rectangle Margin="-2" RadiusX="10" RadiusY="10"
+                                               Stroke="#103F78" StrokeThickness="2" />
                                 </ControlTemplate>
                             </Setter.Value>
                         </Setter>
                     </Style>
                 </Setter.Value>
             </Setter>
-            <Setter Property="Background" Value="#CFE6FF" />
-            <Setter Property="BorderBrush" Value="#8FB9E4" />
-            <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
-            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ButtonBase">
-                        <Grid>
-                            <Border x:Name="Frame" CornerRadius="6" BorderThickness="1"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}">
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="3" ShadowDepth="1" Direction="270" Opacity="0.08" />
-                                </Border.Effect>
-                                <Border x:Name="Highlight" CornerRadius="5">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                            <GradientStop Color="#66FFFFFF" Offset="0" />
-                                            <GradientStop Color="#00FFFFFF" Offset="0.48" />
-                                            <GradientStop Color="#121766C7" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                            </Border>
-                            <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
+                        <Border x:Name="Frame" CornerRadius="8" BorderThickness="1"
+                                Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter RecognizesAccessKey="True"
                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
+                        </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#448BDA" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Highlight" Property="Opacity" Value="0.35" />
-                                <Setter TargetName="Frame" Property="Effect" Value="{x:Null}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource BlueAccent}" />
-                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Highlight" Property="Opacity" Value="0" />
-                                <Setter Property="Foreground" Value="#6886A5" />
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#B3CCE6" />
+                                <Setter Property="Foreground" Value="#687D94" />
+                                <Setter TargetName="Frame" Property="Background" Value="#EDF3FA" />
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#D4E1EF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>
-        <Style x:Key="ZoomButton" TargetType="ButtonBase" BasedOn="{StaticResource RoundedButton}">
-            <Setter Property="Foreground" Value="#1056AB" />
-            <Setter Property="Background" Value="#D6EAFF" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#C1DFFF" />
+                    <Setter Property="Background" Value="#EFF7FF" />
+                    <Setter Property="BorderBrush" Value="#5899DD" />
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#A6CFFF" />
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Foreground" Value="#718399" />
-                    <Setter Property="Background" Value="#EFF3F7" />
+                    <Setter Property="Background" Value="#D2E8FF" />
+                    <Setter Property="BorderBrush" Value="{StaticResource BlueAccent}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="ZoomButton" TargetType="ButtonBase" BasedOn="{StaticResource RoundedButton}">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="Foreground" Value="#1056AB" />
+        </Style>
         <Style x:Key="FileButton" TargetType="Button" BasedOn="{StaticResource RoundedButton}">
-            <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
-            <Setter Property="Background" Value="{StaticResource BluePanel}" />
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="13,6" />
             <Setter Property="Margin" Value="0,2,8,2" />
             <Setter Property="ContentTemplate">
                 <Setter.Value>
@@ -124,28 +98,35 @@
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.3" StrokeLineJoin="Round" Width="14" Height="14"
-                                  Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                  StrokeThickness="1.5" StrokeLineJoin="Round" Width="16" Height="16"
+                                  Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0" />
                             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
                         </StackPanel>
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <Style x:Key="PrimaryFileButton" TargetType="Button" BasedOn="{StaticResource FileButton}">
+            <Setter Property="Background" Value="{StaticResource BlueAccent}" />
+            <Setter Property="BorderBrush" Value="#1255AA" />
+            <Setter Property="Foreground" Value="White" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F7FBFF" />
+                    <Setter Property="Background" Value="#1057B1" />
+                    <Setter Property="BorderBrush" Value="#104F9D" />
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#B9DBFF" />
+                    <Setter Property="Background" Value="#104585" />
+                    <Setter Property="BorderBrush" Value="#103E76" />
                 </Trigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
     <DockPanel Background="#F2F8FF">
-        <Border DockPanel.Dock="Top" Background="#CFE6FF" BorderBrush="{StaticResource BlueBorder}" BorderThickness="0,0,0,1" Padding="12,6">
+        <Border DockPanel.Dock="Top" Background="#EDF5FF" BorderBrush="{StaticResource BlueBorder}" BorderThickness="0,0,0,1" Padding="12,6">
             <DockPanel>
                 <WrapPanel x:Name="FileButtons">
-                    <Button x:Name="OpenButton" Style="{StaticResource FileButton}" Click="OpenFile"
+                    <Button x:Name="OpenButton" Style="{StaticResource PrimaryFileButton}" Click="OpenFile"
                             Content="ファイルを開く" Tag="M1,16 V3 H8 L10,5 H17 V8 M1,16 L5,8 H20 L16,16 Z" />
                     <Button x:Name="SaveMmdButton" Style="{StaticResource FileButton}" Click="SaveMmd" IsEnabled="False"
                             Content="ファイルの保存" Tag="M2,2 H14 L18,6 V18 H2 Z M6,2 V8 H13 V2 M6,18 V12 H14 V18" />
@@ -164,13 +145,13 @@
                    BorderBrush="{StaticResource BlueBorder}" BorderThickness="0,1,0,0" Padding="8,3">
             <StatusBarItem DockPanel.Dock="Right">
                 <StackPanel x:Name="ZoomControls" Orientation="Horizontal" IsEnabled="False">
-                    <RepeatButton Style="{StaticResource ZoomButton}" Content="−" Width="28" Click="ZoomOut" ToolTip="縮小" />
+                    <RepeatButton Style="{StaticResource ZoomButton}" Content="−" Width="28" FontSize="16" Click="ZoomOut" ToolTip="縮小" />
                     <Slider x:Name="ZoomSlider" Width="120" Margin="6,0" VerticalAlignment="Center"
                             Minimum="25" Maximum="400" Value="100" TickFrequency="5"
                             SmallChange="5" LargeChange="25" IsSnapToTickEnabled="True"
                             AutomationProperties.Name="図の表示倍率" />
-                    <RepeatButton Style="{StaticResource ZoomButton}" Content="＋" Width="28" Click="ZoomIn" ToolTip="拡大" />
-                    <Button Style="{StaticResource ZoomButton}" Width="48" Margin="6,0,0,0" Click="ResetZoom" ToolTip="100% に戻す"
+                    <RepeatButton Style="{StaticResource ZoomButton}" Content="+" Width="28" FontSize="16" Click="ZoomIn" ToolTip="拡大" />
+                    <Button Style="{StaticResource ZoomButton}" Width="52" Margin="6,0,0,0" Click="ResetZoom" ToolTip="100% に戻す"
                             Content="{Binding ElementName=ZoomSlider, Path=Value}" ContentStringFormat="{}{0:0}%" />
                 </StackPanel>
             </StatusBarItem>
