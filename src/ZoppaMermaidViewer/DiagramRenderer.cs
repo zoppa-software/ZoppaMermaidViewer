@@ -13,9 +13,10 @@ namespace ZoppaMermaidViewer
             return CoreWebView2Environment.CreateAsync(userDataFolder: folder);
         }
 
-        internal static async Task<string> RenderAsync(CoreWebView2 core, string source, CancellationToken token)
+        internal static async Task<string> RenderAsync(CoreWebView2 core, string source, CancellationToken token,
+            string? previewId = null)
         {
-            string id = $"diagram_{Guid.NewGuid():N}";
+            string id = previewId ?? $"diagram_{Guid.NewGuid():N}";
             var completed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
             {
@@ -45,7 +46,7 @@ namespace ZoppaMermaidViewer
             core.WebMessageReceived += OnMessage;
             try
             {
-                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, source }));
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, source, deferDisplay = previewId != null }));
                 return await completed.Task.WaitAsync(TimeSpan.FromSeconds(20), token);
             }
             finally

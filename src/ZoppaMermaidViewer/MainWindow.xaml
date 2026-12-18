@@ -388,7 +388,7 @@
                                 </StackPanel>
                             </Expander>
                             <TextBlock Style="{StaticResource TipHeading}" Text="キーワードを補完する" />
-                            <TextBlock Text="Ctrl + Space で候補を表示し、↑ ↓ で選びます。Enter または Tab で確定し、Esc で閉じます。" />
+                            <TextBlock Text="Ctrl + Space で候補を表示し、← → でカテゴリを切り替えます。↑ ↓ で候補を選び、Enter または Tab で確定し、Esc で閉じます。クリックや PageUp / PageDown でもカテゴリを切り替えられます。" />
                             <TextBlock Style="{StaticResource TipHeading}" Text="図を保存する" />
                             <TextBlock Text="コードと設定を残すには「ファイルの保存」、PNG で共有するには「画像出力」、図形を編集するには「Excel出力」を使います。" />
                         </StackPanel>
@@ -396,18 +396,107 @@
                 </TabItem>
             </TabControl>
             <Popup x:Name="Suggestions" PlacementTarget="{Binding ElementName=SourceText}"
-                   Placement="Relative" Focusable="False">
-                <ListBox x:Name="Keywords" MinWidth="175" MaxHeight="196" Padding="3"
-                         FontFamily="Consolas, Meiryo" FontSize="14" BorderBrush="{StaticResource BlueBorder}"
-                         Focusable="False" AutomationProperties.Name="Mermaid キーワード候補"
-                         PreviewMouseLeftButtonDown="ChooseKeyword">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Focusable" Value="False" />
-                            <Setter Property="Padding" Value="8,3" />
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                </ListBox>
+                   Placement="Relative" Focusable="False" AllowsTransparency="True">
+                <Border CornerRadius="10" Background="White" BorderBrush="{StaticResource BlueBorder}"
+                        BorderThickness="1" UseLayoutRounding="True">
+                    <StackPanel>
+                        <TabControl x:Name="CategoryTabs" Focusable="False" SelectedValuePath="Key"
+                                    AutomationProperties.Name="補完カテゴリ"
+                                    PreviewMouseLeftButtonDown="SelectCategory" SelectionChanged="CategoryChanged">
+                            <TabControl.Template>
+                                <ControlTemplate TargetType="TabControl">
+                                    <Border Background="#F2F7FD" CornerRadius="9,9,0,0" Padding="5"
+                                            BorderThickness="0,0,0,1" BorderBrush="#DFEAF6">
+                                        <StackPanel Orientation="Horizontal" IsItemsHost="True" />
+                                    </Border>
+                                </ControlTemplate>
+                            </TabControl.Template>
+                            <TabControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Margin="0,0,6,0" Width="16" Height="16" VerticalAlignment="Center"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                              StrokeThickness="1.6" StrokeLineJoin="Round"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data" Value="M5,4 L1,8 5,12 M11,4 L15,8 11,12 M9,2 L7,14" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Key}" Value="図形">
+                                                            <Setter Property="Data" Value="M1,1 H9 V9 H1 Z M15,10.5 A4.5,4.5 0 1 1 6,10.5 A4.5,4.5 0 1 1 15,10.5 Z" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Key}" Value="接続線">
+                                                            <Setter Property="Data" Value="M1,13 H5 Q7,13 7,11 V6 Q7,4 9,4 H15 M12,1 L15,4 12,7" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <TextBlock Text="{Binding Key}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </TabControl.ItemTemplate>
+                            <TabControl.ItemContainerStyle>
+                                <Style TargetType="TabItem">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                    <Setter Property="Padding" Value="12,6" />
+                                    <Setter Property="Margin" Value="1,0" />
+                                    <Setter Property="FontFamily" Value="Yu Gothic UI" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="FontSize" Value="13" />
+                                    <Setter Property="Foreground" Value="#425C79" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="TabItem">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="6"
+                                                        Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter ContentSource="Header" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#DFEBFA" />
+                                            <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource BlueAccent}" />
+                                            <Setter Property="Foreground" Value="White" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TabControl.ItemContainerStyle>
+                        </TabControl>
+                        <ListBox x:Name="Keywords" MinWidth="330" MaxHeight="300" Padding="3"
+                                 ScrollViewer.CanContentScroll="False"
+                                 FontFamily="Consolas, Meiryo" FontSize="14" BorderThickness="0" Margin="2,1,2,4"
+                                 Focusable="False" AutomationProperties.Name="Mermaid キーワード候補"
+                                 PreviewMouseLeftButtonDown="ChooseKeyword">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="155" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Keyword}" Margin="0,0,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Description}"
+                                                   FontFamily="Yu Gothic UI" FontSize="13" Opacity="0.85" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Padding" Value="8,3" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
             </Popup>
 
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{StaticResource BlueBorder}"

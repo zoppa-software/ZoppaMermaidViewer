@@ -55,6 +55,35 @@ namespace ZoppaMermaidViewer.Tests
         }
 
         [Fact]
+        public async Task ExcelExport_SequenceDiagram_ParticipantLabelsContrastWithBoxes()
+        {
+            const string file = "sequence.xlsx";
+            const string source = "sequenceDiagram\n    participant id1 as text \n    participant id2 as text \n    id1 <<->> id2:";
+            var document = new MermaidDocument(source, MermaidDocument.DefaultSettings);
+            var result = await ExportAsync(document.Compose(), "--excel-output", file);
+            Assert.True(result.ExitCode == 0, result.Error);
+
+            using var archive = ZipFile.OpenRead(Path.Combine(directory.FullName, file));
+            using var stream = archive.GetEntry("xl/drawings/drawing1.xml")!.Open();
+            var drawing = XElement.Load(stream);
+            XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var boxes = drawing.Descendants(xdr + "spPr")
+                .Where(shape => (string?)shape.Element(a + "prstGeom")?.Attribute("prst") == "roundRect")
+                .Select(shape => (string)shape.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val")!)
+                .ToArray();
+            var labels = drawing.Descendants(a + "r").Where(run => run.Element(a + "t")?.Value == "text").ToArray();
+            Assert.Equal(4, boxes.Length);
+            Assert.Equal(4, labels.Length);
+            Assert.All(labels, label =>
+            {
+                var ink = (string)label.Element(a + "rPr")!.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val")!;
+                Assert.DoesNotContain(ink, boxes);
+                Assert.Equal("000000", ink);
+            });
+        }
+
+        [Fact]
         public async Task ExcelExport_Flowchart_WritesEditableShapesAndConnectors()
         {
             const string file = "申請 フロー.xlsx";

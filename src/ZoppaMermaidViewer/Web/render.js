@@ -11,14 +11,34 @@ mermaid.initialize({
     fontFamily: '"Yu Gothic UI", "Meiryo", system-ui, sans-serif'
 });
 
-async function convert(id, source) {
+let pendingDiagram;
+
+window.zoomDiagram = function (percent, svg = preview.querySelector("svg")) {
+    if (!svg) return;
+    const width = svg.viewBox.baseVal.width;
+    svg.style.width = percent + "%";
+    svg.style.maxWidth = width > 0 ? width * percent / 100 + "px" : "none";
+    svg.style.height = "auto";
+};
+
+window.showDiagram = function (id, percent) {
+    if (pendingDiagram?.id !== id) return false;
+    window.zoomDiagram(percent, pendingDiagram.svg);
+    preview.replaceChildren(pendingDiagram.svg);
+    pendingDiagram = null;
+    return true;
+};
+
+async function convert(id, source, deferDisplay = false) {
     const result = await mermaid.render(id, source);
     const svg = new DOMParser().parseFromString(result.svg, "image/svg+xml").documentElement;
     if (svg.localName !== "svg" || svg.namespaceURI !== "http://www.w3.org/2000/svg") {
         throw new Error("SVG の組み立てに失敗しました。");
     }
     const xml = new XMLSerializer().serializeToString(svg);
-    preview.replaceChildren(document.importNode(svg, true));
+    const node = document.importNode(svg, true);
+    if (deferDisplay) pendingDiagram = { id, svg: node };
+    else preview.replaceChildren(node);
     return xml;
 }
 
@@ -28,10 +48,9 @@ if (window.chrome?.webview) {
         if (typeof id !== "string" || !/^diagram_[a-f0-9]{32}$/.test(id) ||
             typeof source !== "string" || source.length > 40000) return;
         try {
-            const svg = await convert(id, source);
+            const svg = await convert(id, source, data.deferDisplay);
             window.chrome.webview.postMessage({ id, ok: true, svg });
         } catch (error) {
-            preview.textContent = "構文エラーなどのため、プレビューできませんでした。";
             window.chrome.webview.postMessage({ id, ok: false, error: error?.message ?? String(error) });
         }
     });

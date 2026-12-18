@@ -1,0 +1,873 @@
+{
+    "Aliases": {
+        "graph": "flowchart",
+        "stateDiagram": "stateDiagram-v2"
+    },
+    "Diagrams": {
+        "flowchart": "フローチャートを描く",
+        "graph": "フローチャートを描く（flowchart の別名）",
+        "sequenceDiagram": "やり取りを時系列で示すシーケンス図",
+        "classDiagram": "クラスの構造と関係を示すクラス図",
+        "stateDiagram-v2": "状態とその遷移を示す状態遷移図",
+        "erDiagram": "データの構造と関連を示す ER 図",
+        "gantt": "作業期間と進捗を示すガントチャート",
+        "pie": "内訳を割合で示す円グラフ",
+        "journey": "利用者の行動と満足度を示す旅程図",
+        "gitGraph": "Git の分岐と統合の履歴を描く",
+        "mindmap": "中心から発想を広げるマインドマップ",
+        "timeline": "出来事を時系列に並べる年表",
+        "quadrantChart": "2 つの軸で項目を分類する四象限図",
+        "requirementDiagram": "要件とその依存関係を示す要件図",
+        "C4Context": "システムと利用者・外部システムの関係図",
+        "C4Container": "アプリやデータストアの構成図",
+        "C4Component": "コンテナ内部のコンポーネント構成図",
+        "C4Dynamic": "処理の流れを順に示す動的図",
+        "C4Deployment": "実行環境へのシステムの配置図",
+        "xychart-beta": "数値を折れ線や棒で示す XY グラフ",
+        "sankey-beta": "流量を線の太さで示すサンキー図",
+        "block-beta": "ブロックを配置して構成を示す図",
+        "architecture-beta": "サービスやインフラの接続構成図",
+        "packet-beta": "パケットのビット配置を示す図",
+        "kanban": "作業を列ごとに整理するカンバン"
+    },
+    "Directions": {
+        "TD": "上から下に配置",
+        "TB": "上から下に配置",
+        "BT": "下から上に配置",
+        "LR": "左から右に配置",
+        "RL": "右から左に配置"
+    },
+    "Groups": {
+        "flowchart": {
+            "Keywords": {
+                "subgraph": "ノードをグループにまとめる",
+                "end": "現在のブロックを閉じる",
+                "direction": "要素を並べる方向を指定する",
+                "style": "要素の色や線などを指定する",
+                "classDef": "再利用できるスタイルを定義する",
+                "class": "定義したスタイルを要素に適用する",
+                "linkStyle": "接続線の色や太さを指定する",
+                "click": "クリック時の動作を指定する"
+            },
+            "Nodes": {
+                "id[\"text\"]": {
+                    "Description": "長方形",
+                    "Template": "{id}[\"text\"]"
+                },
+                "id(\"text\")": {
+                    "Description": "角丸の長方形",
+                    "Template": "{id}(\"text\")"
+                },
+                "id([\"text\"])": {
+                    "Description": "両端が丸い長方形（開始・終了）",
+                    "Template": "{id}([\"text\"])"
+                },
+                "id[[\"text\"]]": {
+                    "Description": "二重枠の長方形（サブルーチン）",
+                    "Template": "{id}[[\"text\"]]"
+                },
+                "id[(\"text\")]": {
+                    "Description": "円柱（データベース）",
+                    "Template": "{id}[(\"text\")]"
+                },
+                "id((\"text\"))": {
+                    "Description": "円",
+                    "Template": "{id}((\"text\"))"
+                },
+                "id(((\"text\")))": {
+                    "Description": "二重円",
+                    "Template": "{id}(((\"text\")))"
+                },
+                "id>\"text\"]": {
+                    "Description": "旗形",
+                    "Template": "{id}>\"text\"]"
+                },
+                "id{\"text\"}": {
+                    "Description": "ひし形（条件分岐）",
+                    "Template": "{id}{\"text\"}"
+                },
+                "id{{\"text\"}}": {
+                    "Description": "六角形",
+                    "Template": "{id}{{\"text\"}}"
+                },
+                "id[/\"text\"/]": {
+                    "Description": "平行四辺形（右傾き）",
+                    "Template": "{id}[/\"text\"/]"
+                },
+                "id[\\\"text\"\\]": {
+                    "Description": "平行四辺形（左傾き）",
+                    "Template": "{id}[\\\"text\"\\]"
+                },
+                "id[/\"text\"\\]": {
+                    "Description": "台形（上辺が短い）",
+                    "Template": "{id}[/\"text\"\\]"
+                },
+                "id[\\\"text\"/]": {
+                    "Description": "台形（下辺が短い）",
+                    "Template": "{id}[\\\"text\"/]"
+                }
+            },
+            "Links": {
+                "-->": "実線の矢印",
+                "-->|label|": "ラベル付きの実線の矢印",
+                "---": "実線",
+                "---|label|": "ラベル付きの実線",
+                "-.->": "点線の矢印",
+                "-.->|label|": "ラベル付きの点線の矢印",
+                "-.-": "点線",
+                "-.-|label|": "ラベル付きの点線",
+                "==>": "太線の矢印",
+                "==>|label|": "ラベル付きの太線の矢印",
+                "===": "太線",
+                "===|label|": "ラベル付きの太線",
+                "<-->": "双方向の矢印",
+                "<-.->": "双方向の点線矢印",
+                "<==>": "双方向の太線矢印",
+                "--o": "終点が丸の線",
+                "o--o": "両端が丸の線",
+                "--x": "終点がバツの線",
+                "x--x": "両端がバツの線",
+                "~~~": "配置を調整する非表示の線"
+            }
+        },
+        "sequenceDiagram": {
+            "Keywords": {
+                "participant": "参加者を宣言する",
+                "actor": "参加者を人型で表示する",
+                "autonumber": "メッセージに連番を付ける",
+                "activate": "参加者の処理開始を示す",
+                "deactivate": "参加者の処理終了を示す",
+                "Note": "参加者の横や上に注釈を付ける",
+                "loop": "繰り返す処理を囲む",
+                "alt": "条件による分岐を開始する",
+                "else": "別の分岐を追加する",
+                "opt": "条件を満たす場合だけ行う処理を囲む",
+                "par": "並列処理を開始する",
+                "and": "並列に実行する処理を追加する",
+                "critical": "割り込みを許さない処理を囲む",
+                "option": "例外時の処理を追加する",
+                "break": "以降の処理を中断する条件を示す",
+                "rect": "背景色で範囲を強調する",
+                "box": "参加者を枠でまとめる",
+                "end": "現在のブロックを閉じる",
+                "create": "新しい参加者の生成を示す",
+                "destroy": "参加者の消滅を示す",
+                "link": "参加者にリンクを追加する",
+                "links": "参加者のリンクを JSON で指定する"
+            },
+            "Nodes": {
+                "participant id as text": {
+                    "Description": "参加者を長方形で表示",
+                    "Template": "participant {id} as text"
+                },
+                "actor id as text": {
+                    "Description": "参加者を人型で表示",
+                    "Template": "actor {id} as text"
+                },
+                "boundary": {
+                    "Description": "外部との境界を表す参加者",
+                    "Template": "participant {id}@{ \"type\": \"boundary\" } as text"
+                },
+                "control": {
+                    "Description": "処理を制御する参加者",
+                    "Template": "participant {id}@{ \"type\": \"control\" } as text"
+                },
+                "entity": {
+                    "Description": "データを表す参加者",
+                    "Template": "participant {id}@{ \"type\": \"entity\" } as text"
+                },
+                "database": {
+                    "Description": "データベース",
+                    "Template": "participant {id}@{ \"type\": \"database\" } as text"
+                },
+                "collections": {
+                    "Description": "コレクション",
+                    "Template": "participant {id}@{ \"type\": \"collections\" } as text"
+                },
+                "queue": {
+                    "Description": "キュー",
+                    "Template": "participant {id}@{ \"type\": \"queue\" } as text"
+                }
+            },
+            "Links": {
+                "->>:": "実線の矢印、id->>id:message",
+                "-->>:": "破線の矢印、id-->>id:message",
+                "->:": "矢印のない実線、id->id:message",
+                "-->:": "矢印のない破線、id-->id:message",
+                "-x:": "終点がバツの実線、id-xid:message",
+                "--x:": "終点がバツの破線、id--xid:message",
+                "-):": "非同期メッセージ（実線）、id-)id:message",
+                "--):": "非同期メッセージ（破線）、id--)id:message",
+                "<<->>:": "双方向の実線矢印、id<<->>id:message",
+                "<<-->>:": "双方向の破線矢印、id<<-->>id:message"
+            }
+        },
+        "classDiagram": {
+            "Keywords": {
+                "class": "クラスとそのメンバーを定義する",
+                "namespace": "名前空間でクラスをまとめる",
+                "direction": "要素を並べる方向を指定する",
+                "note": "注釈を追加する",
+                "click": "クリック時の動作を指定する",
+                "style": "要素の色や線などを指定する",
+                "classDef": "再利用できるスタイルを定義する",
+                "cssClass": "クラスに CSS スタイルを適用する"
+            },
+            "Nodes": {
+                "Members": {
+                    "Description": "属性と操作を持つクラス",
+                    "Template": "class {id} {\n    +String name\n    +run()\n}"
+                },
+                "Interface": {
+                    "Description": "インターフェース",
+                    "Template": "class {id} {\n    <<interface>>\n}"
+                },
+                "Abstract": {
+                    "Description": "抽象クラス",
+                    "Template": "class {id} {\n    <<abstract>>\n}"
+                },
+                "Enumeration": {
+                    "Description": "列挙型",
+                    "Template": "class {id} {\n    <<enumeration>>\n    A\n    B\n}"
+                },
+                "ClassNode": {
+                    "Description": "クラスを定義",
+                    "Template": "class {id}"
+                }
+            },
+            "Links": {
+                "<|--": "継承",
+                "--|>": "継承（右が親）",
+                "*--": "コンポジション",
+                "o--": "集約",
+                "-->": "関連",
+                "--": "実線",
+                "..>": "依存",
+                "..|>": "実現",
+                "..": "破線",
+                "<-->": "双方向の関連"
+            }
+        },
+        "stateDiagram-v2": {
+            "Keywords": {
+                "state": "状態や複合状態を定義する",
+                "direction": "要素を並べる方向を指定する",
+                "note": "注釈を追加する",
+                "end note": "複数行の注釈を閉じる",
+                "classDef": "再利用できるスタイルを定義する",
+                "class": "定義したスタイルを要素に適用する"
+            },
+            "Nodes": {
+                "StateNode": {
+                    "Description": "名前付き状態",
+                    "Template": "state \"text\" as {id}"
+                },
+                "Composite": {
+                    "Description": "複合状態",
+                    "Template": "state {id} {\n    [*] --> start\n}"
+                },
+                "Choice": {
+                    "Description": "条件分岐",
+                    "Template": "state {id} <<choice>>"
+                },
+                "Fork": {
+                    "Description": "並列処理の開始",
+                    "Template": "state {id} <<fork>>"
+                },
+                "Join": {
+                    "Description": "並列処理の合流",
+                    "Template": "state {id} <<join>>"
+                },
+                "[*]": {
+                    "Description": "開始または終了",
+                    "Template": "[*]"
+                }
+            },
+            "Links": {
+                "-->": "状態遷移",
+                "--> [*]": "終了状態へ遷移",
+                "[*] -->": "開始状態から遷移"
+            }
+        },
+        "erDiagram": {
+            "Keywords": {
+                "direction": "要素を並べる方向を指定する",
+                "style": "要素の色や線などを指定する",
+                "classDef": "再利用できるスタイルを定義する",
+                "class": "定義したスタイルを要素に適用する"
+            },
+            "Nodes": {
+                "Entity": {
+                    "Description": "エンティティ",
+                    "Template": "{id}"
+                },
+                "Attributes": {
+                    "Description": "主キーと属性を持つエンティティ",
+                    "Template": "{id} {\n    int key PK\n    string name\n}"
+                },
+                "ForeignKey": {
+                    "Description": "外部キーを持つエンティティ",
+                    "Template": "{id} {\n    int parentId FK\n}"
+                }
+            },
+            "Links": {
+                "||--||": "1 対 1",
+                "||--o{": "1 対 0 以上",
+                "||--|{": "1 対 1 以上",
+                "|o--o{": "0 または 1 対 0 以上",
+                "}o--o{": "多対多",
+                "||..o{": "非識別関係（1 対 0 以上）",
+                "||..||": "非識別関係（1 対 1）"
+            }
+        },
+        "gantt": {
+            "Keywords": {
+                "title": "図のタイトルを指定する",
+                "dateFormat": "入力する日付の書式を指定する",
+                "axisFormat": "時間軸の日付の表示形式を指定する",
+                "tickInterval": "時間軸の目盛り間隔を指定する",
+                "excludes": "作業期間から除外する日を指定する",
+                "includes": "除外の対象でも作業日に含める日を指定する",
+                "section": "項目を見出しで区切る",
+                "todayMarker": "今日を示す線の表示を設定する",
+                "weekday": "週ごとの目盛りの基準曜日を指定する",
+                "click": "クリック時の動作を指定する"
+            },
+            "Nodes": {
+                "Task": {
+                    "Description": "開始日と期間を指定",
+                    "Template": "Task :{id}, 2026-01-01, 3d"
+                },
+                "Milestone": {
+                    "Description": "マイルストーン",
+                    "Template": "Point :milestone, {id}, 2026-01-01, 0d"
+                },
+                "Critical": {
+                    "Description": "クリティカルタスク",
+                    "Template": "Task :crit, {id}, 2026-01-01, 2d"
+                }
+            },
+            "Links": {
+                "After": "先行タスクの完了後に開始"
+            },
+            "LinkTemplates": {
+                "After": "Task :{id}, after id1, 2d"
+            }
+        },
+        "gitGraph": {
+            "Keywords": {
+                "commit": "コミットを追加する",
+                "branch": "ブランチを作成する",
+                "checkout": "作業するブランチを切り替える",
+                "switch": "作業するブランチを切り替える",
+                "merge": "指定したブランチを現在のブランチに統合する",
+                "cherry-pick": "指定したコミットを取り込む"
+            },
+            "Nodes": {
+                "CommitId": {
+                    "Description": "ID 付きコミット",
+                    "Template": "commit id: \"{id}\""
+                },
+                "BranchName": {
+                    "Description": "新しいブランチ",
+                    "Template": "branch {id}"
+                },
+                "Highlight": {
+                    "Description": "強調コミット",
+                    "Template": "commit id: \"{id}\" type: HIGHLIGHT"
+                }
+            },
+            "Links": {
+                "MergeBranch": "指定ブランチを統合",
+                "CherryPick": "コミットを取り込む"
+            },
+            "LinkTemplates": {
+                "MergeBranch": "merge id1",
+                "CherryPick": "cherry-pick id: \"id1\""
+            }
+        },
+        "timeline": {
+            "Keywords": {
+                "title": "図のタイトルを指定する",
+                "section": "項目を見出しで区切る"
+            },
+            "Nodes": {
+                "Event": {
+                    "Description": "時期と出来事",
+                    "Template": "2026 : {id}"
+                },
+                "Events": {
+                    "Description": "同じ時期の複数の出来事",
+                    "Template": "2026 : {id} : text"
+                }
+            }
+        },
+        "pie": {
+            "Keywords": {
+                "title": "図のタイトルを指定する",
+                "showData": "凡例に元の数値を表示する"
+            },
+            "Nodes": {
+                "Slice": {
+                    "Description": "項目名と値",
+                    "Template": "\"{id}\" : 10"
+                }
+            }
+        },
+        "xychart-beta": {
+            "Keywords": {
+                "title": "図のタイトルを指定する",
+                "x-axis": "横軸を設定する",
+                "y-axis": "縦軸を設定する",
+                "line": "データを折れ線で描く",
+                "bar": "データを棒で描く"
+            },
+            "Nodes": {
+                "LineSeries": {
+                    "Description": "折れ線データ",
+                    "Template": "line [10, 20, 15]"
+                },
+                "BarSeries": {
+                    "Description": "棒グラフデータ",
+                    "Template": "bar [10, 20, 15]"
+                }
+            }
+        },
+        "quadrantChart": {
+            "Keywords": {
+                "title": "図のタイトルを指定する",
+                "x-axis": "横軸を設定する",
+                "y-axis": "縦軸を設定する",
+                "quadrant-1": "右上の象限に名前を付ける",
+                "quadrant-2": "左上の象限に名前を付ける",
+                "quadrant-3": "左下の象限に名前を付ける",
+                "quadrant-4": "右下の象限に名前を付ける"
+            },
+            "Nodes": {
+                "Point": {
+                    "Description": "項目と X・Y 座標",
+                    "Template": "{id}: [0.3, 0.7]"
+                }
+            }
+        },
+        "architecture-beta": {
+            "Keywords": {
+                "group": "サービスをグループにまとめる",
+                "service": "サービスを定義する",
+                "junction": "接続線の分岐点を作る"
+            },
+            "Nodes": {
+                "GroupNode": {
+                    "Description": "サービスのグループ",
+                    "Template": "group {id}(cloud)[Group]"
+                },
+                "JunctionNode": {
+                    "Description": "分岐点",
+                    "Template": "junction {id}"
+                },
+                "server": {
+                    "Description": "サーバー",
+                    "Template": "service {id}(server)[Service]"
+                },
+                "database": {
+                    "Description": "データベース",
+                    "Template": "service {id}(database)[Service]"
+                },
+                "disk": {
+                    "Description": "ディスク",
+                    "Template": "service {id}(disk)[Service]"
+                },
+                "internet": {
+                    "Description": "インターネット",
+                    "Template": "service {id}(internet)[Service]"
+                },
+                "cloud": {
+                    "Description": "クラウド",
+                    "Template": "service {id}(cloud)[Service]"
+                }
+            },
+            "Links": {
+                "Horizontal": "左右の接続（id1 → id2）",
+                "Vertical": "上下の接続（id1 → id2）",
+                "RightArrow": "右向きの矢印（id1 → id2）",
+                "TwoWay": "双方向の矢印（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "Horizontal": "id1:R -- L:id2",
+                "Vertical": "id1:B -- T:id2",
+                "RightArrow": "id1:R --> L:id2",
+                "TwoWay": "id1:R <--> L:id2"
+            }
+        },
+        "block-beta": {
+            "Keywords": {
+                "columns": "ブロックを並べる列数を指定する",
+                "block": "複数の要素を含むブロックを開始する",
+                "space": "空き領域を確保する",
+                "end": "現在のブロックを閉じる",
+                "style": "要素の色や線などを指定する",
+                "classDef": "再利用できるスタイルを定義する",
+                "class": "定義したスタイルを要素に適用する"
+            },
+            "Nodes": {
+                "Rectangle": {
+                    "Description": "長方形",
+                    "Template": "{id}[\"text\"]"
+                },
+                "Rounded": {
+                    "Description": "角丸長方形",
+                    "Template": "{id}(\"text\")"
+                },
+                "Circle": {
+                    "Description": "円",
+                    "Template": "{id}((\"text\"))"
+                },
+                "Diamond": {
+                    "Description": "ひし形",
+                    "Template": "{id}{\"text\"}"
+                },
+                "Database": {
+                    "Description": "円柱",
+                    "Template": "{id}[(\"text\")]"
+                },
+                "Hexagon": {
+                    "Description": "六角形",
+                    "Template": "{id}{{\"text\"}}"
+                }
+            },
+            "Links": {
+                "-->": "実線の矢印",
+                "---": "実線",
+                "-.->": "点線の矢印",
+                "==>": "太線の矢印",
+                "--> |label|": "ラベル付き矢印"
+            }
+        },
+        "journey": {
+            "Keywords": {
+                "title": "図のタイトルを指定する",
+                "section": "項目を見出しで区切る"
+            },
+            "Nodes": {
+                "Task": {
+                    "Description": "タスク・評価・担当者",
+                    "Template": "{id}: 5: User"
+                },
+                "SharedTask": {
+                    "Description": "複数人のタスク",
+                    "Template": "{id}: 3: User, Admin"
+                }
+            }
+        },
+        "mindmap": {
+            "Keywords": {},
+            "Nodes": {
+                "Root": {
+                    "Description": "中心の円",
+                    "Template": "{id}((text))"
+                },
+                "Rectangle": {
+                    "Description": "長方形",
+                    "Template": "{id}[text]"
+                },
+                "Rounded": {
+                    "Description": "角丸の長方形",
+                    "Template": "{id}(text)"
+                },
+                "Cloud": {
+                    "Description": "雲形",
+                    "Template": "{id})text("
+                },
+                "Hexagon": {
+                    "Description": "六角形",
+                    "Template": "{id}{{text}}"
+                },
+                "Bang": {
+                    "Description": "強調形",
+                    "Template": "{id}))text(("
+                }
+            }
+        },
+        "sankey-beta": {
+            "Keywords": {},
+            "Links": {
+                "Flow": "流入元・流出先・流量"
+            },
+            "LinkTemplates": {
+                "Flow": "{id},{nextId},10"
+            }
+        },
+        "packet-beta": {
+            "Keywords": {},
+            "Nodes": {
+                "Field": {
+                    "Description": "ビット範囲と項目名",
+                    "Template": "0-7: \"text\""
+                },
+                "Bit": {
+                    "Description": "1 ビットの項目",
+                    "Template": "0: \"flag\""
+                },
+                "Width": {
+                    "Description": "幅を指定して追加",
+                    "Template": "+8: \"text\""
+                }
+            }
+        },
+        "kanban": {
+            "Keywords": {},
+            "Nodes": {
+                "Column": {
+                    "Description": "列の見出し",
+                    "Template": "{id}[Column]"
+                },
+                "Card": {
+                    "Description": "列の下に置くカード",
+                    "Template": "    {id}[Task]"
+                }
+            }
+        },
+        "requirementDiagram": {
+            "Keywords": {},
+            "Nodes": {
+                "requirement": {
+                    "Description": "要件",
+                    "Template": "requirement {id} {\n    id: {id}\n    text: \"Description\"\n    risk: low\n    verifymethod: test\n}"
+                },
+                "functionalRequirement": {
+                    "Description": "機能要件",
+                    "Template": "functionalRequirement {id} {\n    id: {id}\n    text: \"Description\"\n    risk: low\n    verifymethod: test\n}"
+                },
+                "interfaceRequirement": {
+                    "Description": "インターフェース要件",
+                    "Template": "interfaceRequirement {id} {\n    id: {id}\n    text: \"Description\"\n    risk: low\n    verifymethod: test\n}"
+                },
+                "performanceRequirement": {
+                    "Description": "性能要件",
+                    "Template": "performanceRequirement {id} {\n    id: {id}\n    text: \"Description\"\n    risk: low\n    verifymethod: test\n}"
+                },
+                "physicalRequirement": {
+                    "Description": "物理要件",
+                    "Template": "physicalRequirement {id} {\n    id: {id}\n    text: \"Description\"\n    risk: low\n    verifymethod: test\n}"
+                },
+                "designConstraint": {
+                    "Description": "設計制約",
+                    "Template": "designConstraint {id} {\n    id: {id}\n    text: \"Description\"\n    risk: low\n    verifymethod: test\n}"
+                },
+                "element": {
+                    "Description": "設計要素",
+                    "Template": "element {id} {\n    type: system\n}"
+                }
+            },
+            "Links": {
+                "contains": "包含（id1 → id2）",
+                "copies": "複製（id1 → id2）",
+                "derives": "導出（id1 → id2）",
+                "satisfies": "充足（id1 → id2）",
+                "verifies": "検証（id1 → id2）",
+                "refines": "詳細化（id1 → id2）",
+                "traces": "追跡（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "contains": "id1 - contains -> id2",
+                "copies": "id1 - copies -> id2",
+                "derives": "id1 - derives -> id2",
+                "satisfies": "id1 - satisfies -> id2",
+                "verifies": "id1 - verifies -> id2",
+                "refines": "id1 - refines -> id2",
+                "traces": "id1 - traces -> id2"
+            }
+        },
+        "C4Context": {
+            "Keywords": {
+                "title": "図のタイトルを指定する"
+            },
+            "Nodes": {
+                "Person": {
+                    "Description": "利用者",
+                    "Template": "Person({id}, \"text\")"
+                },
+                "Person_Ext": {
+                    "Description": "外部の利用者",
+                    "Template": "Person_Ext({id}, \"text\")"
+                },
+                "System": {
+                    "Description": "システム",
+                    "Template": "System({id}, \"text\")"
+                },
+                "System_Ext": {
+                    "Description": "外部システム",
+                    "Template": "System_Ext({id}, \"text\")"
+                },
+                "SystemDb": {
+                    "Description": "データベース",
+                    "Template": "SystemDb({id}, \"text\")"
+                },
+                "SystemQueue": {
+                    "Description": "キュー",
+                    "Template": "SystemQueue({id}, \"text\")"
+                }
+            },
+            "Links": {
+                "Rel": "関係を定義（id1 → id2）",
+                "BiRel": "双方向の関係（id1 → id2）",
+                "Rel_R": "右方向の関係（id1 → id2）",
+                "Rel_D": "下方向の関係（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "Rel": "Rel(id1, id2, \"label\")",
+                "BiRel": "BiRel(id1, id2, \"label\")",
+                "Rel_R": "Rel_R(id1, id2, \"label\")",
+                "Rel_D": "Rel_D(id1, id2, \"label\")"
+            }
+        },
+        "C4Container": {
+            "Keywords": {
+                "title": "図のタイトルを指定する"
+            },
+            "Nodes": {
+                "Person": {
+                    "Description": "利用者",
+                    "Template": "Person({id}, \"text\")"
+                },
+                "System_Ext": {
+                    "Description": "外部システム",
+                    "Template": "System_Ext({id}, \"text\")"
+                },
+                "Container": {
+                    "Description": "コンテナ",
+                    "Template": "Container({id}, \"text\", \"Technology\")"
+                },
+                "ContainerDb": {
+                    "Description": "データベース",
+                    "Template": "ContainerDb({id}, \"text\", \"Technology\")"
+                },
+                "ContainerQueue": {
+                    "Description": "キュー",
+                    "Template": "ContainerQueue({id}, \"text\", \"Technology\")"
+                }
+            },
+            "Links": {
+                "Rel": "関係を定義（id1 → id2）",
+                "BiRel": "双方向の関係（id1 → id2）",
+                "Rel_R": "右方向の関係（id1 → id2）",
+                "Rel_D": "下方向の関係（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "Rel": "Rel(id1, id2, \"label\")",
+                "BiRel": "BiRel(id1, id2, \"label\")",
+                "Rel_R": "Rel_R(id1, id2, \"label\")",
+                "Rel_D": "Rel_D(id1, id2, \"label\")"
+            }
+        },
+        "C4Component": {
+            "Keywords": {
+                "title": "図のタイトルを指定する"
+            },
+            "Nodes": {
+                "Person": {
+                    "Description": "利用者",
+                    "Template": "Person({id}, \"text\")"
+                },
+                "Container": {
+                    "Description": "コンテナ",
+                    "Template": "Container({id}, \"text\", \"Technology\")"
+                },
+                "Component": {
+                    "Description": "コンポーネント",
+                    "Template": "Component({id}, \"text\", \"Technology\")"
+                },
+                "ComponentDb": {
+                    "Description": "データベース",
+                    "Template": "ComponentDb({id}, \"text\", \"Technology\")"
+                },
+                "ComponentQueue": {
+                    "Description": "キュー",
+                    "Template": "ComponentQueue({id}, \"text\", \"Technology\")"
+                }
+            },
+            "Links": {
+                "Rel": "関係を定義（id1 → id2）",
+                "BiRel": "双方向の関係（id1 → id2）",
+                "Rel_R": "右方向の関係（id1 → id2）",
+                "Rel_D": "下方向の関係（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "Rel": "Rel(id1, id2, \"label\")",
+                "BiRel": "BiRel(id1, id2, \"label\")",
+                "Rel_R": "Rel_R(id1, id2, \"label\")",
+                "Rel_D": "Rel_D(id1, id2, \"label\")"
+            }
+        },
+        "C4Dynamic": {
+            "Keywords": {
+                "title": "図のタイトルを指定する"
+            },
+            "Nodes": {
+                "Person": {
+                    "Description": "利用者",
+                    "Template": "Person({id}, \"text\")"
+                },
+                "System": {
+                    "Description": "システム",
+                    "Template": "System({id}, \"text\")"
+                },
+                "Container": {
+                    "Description": "コンテナ",
+                    "Template": "Container({id}, \"text\", \"Technology\")"
+                },
+                "Component": {
+                    "Description": "コンポーネント",
+                    "Template": "Component({id}, \"text\", \"Technology\")"
+                }
+            },
+            "Links": {
+                "Rel": "関係を定義（id1 → id2）",
+                "BiRel": "双方向の関係（id1 → id2）",
+                "Rel_R": "右方向の関係（id1 → id2）",
+                "Rel_D": "下方向の関係（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "Rel": "Rel(id1, id2, \"label\")",
+                "BiRel": "BiRel(id1, id2, \"label\")",
+                "Rel_R": "Rel_R(id1, id2, \"label\")",
+                "Rel_D": "Rel_D(id1, id2, \"label\")"
+            }
+        },
+        "C4Deployment": {
+            "Keywords": {
+                "title": "図のタイトルを指定する"
+            },
+            "Nodes": {
+                "Deployment_Node": {
+                    "Description": "配置先ノード",
+                    "Template": "Deployment_Node({id}, \"Node\", \"Server\") {\n    Container({nextId}, \"App\", \"Web\")\n}"
+                },
+                "Container": {
+                    "Description": "コンテナ",
+                    "Template": "Container({id}, \"text\", \"Technology\")"
+                },
+                "ContainerDb": {
+                    "Description": "データベース",
+                    "Template": "ContainerDb({id}, \"text\", \"Technology\")"
+                },
+                "ContainerQueue": {
+                    "Description": "キュー",
+                    "Template": "ContainerQueue({id}, \"text\", \"Technology\")"
+                }
+            },
+            "Links": {
+                "Rel": "関係を定義（id1 → id2）",
+                "BiRel": "双方向の関係（id1 → id2）",
+                "Rel_R": "右方向の関係（id1 → id2）",
+                "Rel_D": "下方向の関係（id1 → id2）"
+            },
+            "LinkTemplates": {
+                "Rel": "Rel(id1, id2, \"label\")",
+                "BiRel": "BiRel(id1, id2, \"label\")",
+                "Rel_R": "Rel_R(id1, id2, \"label\")",
+                "Rel_D": "Rel_D(id1, id2, \"label\")"
+            }
+        }
+    }
+}

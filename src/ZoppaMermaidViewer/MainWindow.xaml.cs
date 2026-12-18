@@ -19,6 +19,7 @@ namespace ZoppaMermaidViewer
         private bool rendering;
         private bool rendererReady;
         private KeywordCompletion? completion;
+        private bool updatingKeywords;
 
         public MainWindow()
         {
@@ -28,14 +29,20 @@ namespace ZoppaMermaidViewer
             ZoomSlider.ValueChanged += ZoomChanged;
             SourceText.TextChanged += (_, _) => QueuePreview();
             SourceText.PreviewKeyDown += HandleCompletionKey;
+            // 補完で処理されなかった Tab だけをインデントに使う。
+            SourceText.PreviewKeyDown += InsertIndent;
+            SettingsText.PreviewKeyDown += InsertIndent;
             SourceText.PreviewTextInput += (_, e) =>
             {
-                if (e.Text.Length == 1 && char.IsAsciiLetterOrDigit(e.Text[0]))
+                if (e.Text.Length == 1 && (char.IsAsciiLetterOrDigit(e.Text[0]) || e.Text[0] == '-'))
                 {
-                    Dispatcher.InvokeAsync(() => ShowKeywords(false));
+                    QueueKeywords();
                 }
             };
-            SourceText.SelectionChanged += (_, _) => Suggestions.IsOpen = false;
+            SourceText.SelectionChanged += (_, _) =>
+            {
+                if (!updatingKeywords) Suggestions.IsOpen = false;
+            };
             SourceText.LostKeyboardFocus += (_, _) => Suggestions.IsOpen = false;
             SourceText.PreviewMouseDown += (_, _) => Suggestions.IsOpen = false;
             SourceText.PreviewMouseWheel += (_, _) => Suggestions.IsOpen = false;
@@ -45,22 +52,71 @@ namespace ZoppaMermaidViewer
             editTimer.Tick += RenderPreview;
         }
 
+        private static void InsertIndent(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.None) return;
+
+            const string indent = "    ";
+            var editor = (TextBox)sender;
+            int start = editor.SelectionStart;
+            editor.SelectedText = indent;
+            editor.CaretIndex = start + indent.Length;
+            e.Handled = true;
+        }
+
+        private void QueueKeywords()
+        {
+            if (updatingKeywords) return;
+            updatingKeywords = true;
+            Dispatcher.InvokeAsync(() =>
+            {
+                updatingKeywords = false;
+                ShowKeywords(false);
+            });
+        }
+
         private void ShowKeywords(bool manual)
         {
-            Suggestions.IsOpen = false;
-            if (!SourceText.IsKeyboardFocused || SourceText.SelectionLength != 0) return;
-
-            completion = KeywordCompletion.Find(SourceText.Text, SourceText.CaretIndex, manual);
-            if (completion == null) return;
+            completion = SourceText.IsKeyboardFocused && SourceText.SelectionLength == 0
+                ? KeywordCompletion.Find(SourceText.Text, SourceText.CaretIndex, manual)
+                : null;
+            if (completion == null)
+            {
+                Suggestions.IsOpen = false;
+                return;
+            }
 
             var rect = SourceText.GetRectFromCharacterIndex(completion.Start);
-            if (rect.IsEmpty) return;
+            if (rect.IsEmpty)
+            {
+                Suggestions.IsOpen = false;
+                return;
+            }
             Suggestions.HorizontalOffset = Math.Max(0, rect.Left);
             Suggestions.VerticalOffset = rect.Bottom + 2;
-            Keywords.ItemsSource = completion.Items;
+            var previous = Suggestions.IsOpen ? CategoryTabs.SelectedValue as string : null;
+            CategoryTabs.ItemsSource = completion.Suggestions.GroupBy(item => item.Category).ToArray();
+            CategoryTabs.SelectedValue = previous;
+            if (CategoryTabs.SelectedIndex < 0) CategoryTabs.SelectedIndex = 0;
+            Suggestions.IsOpen = true;
+        }
+
+        private void SelectCategory(object sender, MouseButtonEventArgs e)
+        {
+            if (ItemsControl.ContainerFromElement(CategoryTabs, e.OriginalSource as DependencyObject) is TabItem tab)
+            {
+                // タブをクリックしても入力フォーカスはエディターに残す。
+                e.Handled = true;
+                tab.IsSelected = true;
+            }
+        }
+
+        private void CategoryChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (CategoryTabs.SelectedItem is not IGrouping<string, KeywordCompletion.Suggestion> group) return;
+            Keywords.ItemsSource = group;
             Keywords.SelectedIndex = 0;
             Keywords.ScrollIntoView(Keywords.SelectedItem);
-            Suggestions.IsOpen = true;
         }
 
         private void HandleCompletionKey(object sender, KeyEventArgs e)
@@ -75,6 +131,15 @@ namespace ZoppaMermaidViewer
 
             switch (e.Key)
             {
+                case Key.Left:
+                case Key.Right:
+                case Key.PageUp:
+                case Key.PageDown:
+                    int count = CategoryTabs.Items.Count;
+                    if (count < 2) return;
+                    int step = e.Key is Key.Right or Key.PageDown ? 1 : -1;
+                    CategoryTabs.SelectedIndex = (CategoryTabs.SelectedIndex + step + count) % count;
+                    break;
                 case Key.Up:
                 case Key.Down:
                     int delta = e.Key == Key.Up ? -1 : 1;
@@ -83,13 +148,13 @@ namespace ZoppaMermaidViewer
                     break;
                 case Key.Tab:
                 case Key.Enter:
-                    InsertKeyword((string)Keywords.SelectedItem);
+                    InsertKeyword(((KeywordCompletion.Suggestion)Keywords.SelectedItem).Keyword);
                     break;
                 case Key.Escape:
                     Suggestions.IsOpen = false;
                     break;
                 case Key.Back:
-                    Dispatcher.InvokeAsync(() => ShowKeywords(false));
+                    QueueKeywords();
                     return;
                 default:
                     return;
@@ -102,7 +167,7 @@ namespace ZoppaMermaidViewer
             if (ItemsControl.ContainerFromElement(Keywords, e.OriginalSource as DependencyObject) is ListBoxItem item)
             {
                 e.Handled = true;
-                InsertKeyword((string)item.Content);
+                InsertKeyword(((KeywordCompletion.Suggestion)item.Content).Keyword);
             }
         }
 
@@ -110,9 +175,10 @@ namespace ZoppaMermaidViewer
         {
             Suggestions.IsOpen = false;
             if (completion == null) return;
+            string insertion = completion.InsertionText(keyword, SourceText.Text);
             SourceText.Select(completion.Start, completion.Length);
-            SourceText.SelectedText = keyword;
-            SourceText.CaretIndex = completion.Start + keyword.Length;
+            SourceText.SelectedText = insertion;
+            SourceText.CaretIndex = completion.Start + insertion.Length;
         }
 
         private void OpenFile(object sender, RoutedEventArgs e)
@@ -240,7 +306,6 @@ namespace ZoppaMermaidViewer
             editTimer.Stop();
             SaveMmdButton.IsEnabled = SourceText.Text.Length > 0 || FileLabel.Text.Length > 0;
             SaveImageButton.IsEnabled = false;
-            ZoomControls.IsEnabled = false;
             StatusText.Text = "編集中";
             editTimer.Start();
         }
@@ -256,7 +321,10 @@ namespace ZoppaMermaidViewer
             rendering = true;
             int current = revision;
             var document = CurrentDocument;
-            ShowMessage("図を描画しています…", "描画中");
+            if (!rendererReady)
+            {
+                ShowMessage("図を描画しています…", "描画中");
+            }
             try
             {
                 string source = document.Compose();
@@ -287,8 +355,13 @@ namespace ZoppaMermaidViewer
                 {
                     return;
                 }
-                await DiagramRenderer.RenderAsync(core, source, lifetime.Token);
-                await ApplyZoomAsync();
+                string id = $"diagram_{Guid.NewGuid():N}";
+                await DiagramRenderer.RenderAsync(core, source, lifetime.Token, id);
+                if (current != revision || lifetime.IsCancellationRequested) return;
+                if (await core.ExecuteScriptAsync($"window.showDiagram('{id}', {(int)ZoomSlider.Value})") != "true")
+                {
+                    throw new InvalidOperationException("図を更新できませんでした。");
+                }
                 if (current != revision || lifetime.IsCancellationRequested)
                 {
                     return;
@@ -351,16 +424,7 @@ namespace ZoppaMermaidViewer
         private Task<string> ApplyZoomAsync()
         {
             // Mermaid の幅の自動調整を維持し、表示領域より大きい図も拡大できるようにする。
-            return Preview.ExecuteScriptAsync($$"""
-                (() => {
-                    const svg = document.querySelector('#preview > svg');
-                    const percent = {{(int)ZoomSlider.Value}};
-                    const width = svg.viewBox.baseVal.width;
-                    svg.style.width = percent + '%';
-                    svg.style.maxWidth = width > 0 ? width * percent / 100 + 'px' : 'none';
-                    svg.style.height = 'auto';
-                })();
-                """);
+            return Preview.ExecuteScriptAsync($"window.zoomDiagram({(int)ZoomSlider.Value})");
         }
 
         private void ShowMessage(string message, string status = "表示できません")

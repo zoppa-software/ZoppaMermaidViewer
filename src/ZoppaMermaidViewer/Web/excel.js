@@ -41,7 +41,8 @@ window.excelShapes = function () {
             const html = el.querySelector("div");
             const text = (html?.innerText ?? (rows.length ? rows.map(t => t.textContent).join("\n") : el.textContent)).trim();
             if (!text) continue;
-            const font = getComputedStyle(html || el);
+            // シーケンス図では親の text に参加者枠の背景色、tspan に文字色が指定される。
+            const font = getComputedStyle(html || el.querySelector("tspan") || el);
             const label = {text, ink: color(html ? font.color : font.fill) || "253248",
                 size: parseFloat(font.fontSize) * Math.hypot(matrix.c, matrix.d), bold: +font.fontWeight >= 600};
             const parent = nodes.get(node);

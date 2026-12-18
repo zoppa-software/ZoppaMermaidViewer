@@ -11,6 +11,9 @@
 
   <ItemGroup>
     <Resource Include="App.ico" />
+    <EmbeddedResource Include="KeywordCompletion.json" LogicalName="KeywordCompletion.json" />
+    <None Update="KeywordCompletion.json" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
     <Content Include="Web\**\*"
              CopyToOutputDirectory="PreserveNewest"
