@@ -36,6 +36,9 @@
   <data name="InvalidNumericRange" xml:space="preserve">
     <value>数値範囲の終点は始点以上である必要があります。</value>
   </data>
+  <data name="NumericValueTooLarge" xml:space="preserve">
+    <value>数値は 8 バイト（64 ビット）以内で指定してください。</value>
+  </data>
   <data name="ExpectedDigit" xml:space="preserve">
     <value>{0} 進数の数字が必要です。</value>
   </data>

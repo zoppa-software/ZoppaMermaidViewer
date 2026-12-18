@@ -6,9 +6,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>App.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="App.ico" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
     <Content Include="Web\**\*"
              CopyToOutputDirectory="PreserveNewest"

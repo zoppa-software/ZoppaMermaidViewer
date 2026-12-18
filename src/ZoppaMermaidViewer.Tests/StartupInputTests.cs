@@ -4,19 +4,17 @@ namespace ZoppaMermaidViewer.Tests
 {
     public class StartupInputTests
     {
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Load_SvgOutputInEitherPosition_ReturnsSourceAndDestination(bool optionFirst)
+        [Fact]
+        public void Load_SvgOutputBeforeInput_ReturnsSourceAndDestination()
         {
+            const string option = "--svg-output";
             string path = Path.GetFullPath($"図 {Guid.NewGuid():N}.mmd");
             const string output = "変換 結果.svg";
             const string source = "flowchart TD\nA --> B";
             try
             {
                 File.WriteAllText(path, source);
-                var input = StartupInput.Load(optionFirst
-                    ? ["--output", output, path] : [path, "--output", output]);
+                var input = StartupInput.Load([option, output, path]);
                 Assert.Equal(new StartupInput(Path.GetFileName(path), source, OutputPath: output), input);
             }
             finally
@@ -26,14 +24,13 @@ namespace ZoppaMermaidViewer.Tests
         }
 
         [Theory]
-        [InlineData("input.mmd", "--output", "input.mmd")]
-        [InlineData("same.svg", "--output", "same.svg")]
-        [InlineData("--output", "out.svg", "--output")]
-        [InlineData("input.mmd", "--output")]
-        public void Load_InvalidOutput_ReturnsError(params string[] args)
+        [InlineData("input.mmd", "out.png", "拡張子")]
+        [InlineData("same.svg", "./same.svg", "別のファイル")]
+        public void Load_InvalidOutput_ReturnsSpecificError(string path, string output, string reason)
         {
-            var input = StartupInput.Load(args);
-            Assert.NotNull(input.Error);
+            var input = StartupInput.Load(["--svg-output", output, path]);
+
+            Assert.Contains(reason, input.Error);
             Assert.Null(input.OutputPath);
         }
 
@@ -45,8 +42,6 @@ namespace ZoppaMermaidViewer.Tests
 
         [Theory]
         [InlineData("--help")]
-        [InlineData("-h")]
-        [InlineData("--help", "diagram.mmd")]
         [InlineData("-h", "diagram.mmd")]
         public void Load_HelpOption_ReturnsHelpMessage(params string[] args)
         {
@@ -77,37 +72,18 @@ namespace ZoppaMermaidViewer.Tests
             }
         }
 
-        [Fact]
-        public void Load_MissingFile_ReturnsReadError()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Load_MissingFile_ReturnsReadError(bool export)
         {
             string path = $"{Guid.NewGuid():N}.mmd";
-
-            var input = StartupInput.Load([path]);
+            var input = StartupInput.Load(export ? ["--svg-output", "out.svg", path] : [path]);
 
             Assert.StartsWith("ファイルを読み込めませんでした。", input.Error);
             Assert.Null(input.FileName);
             Assert.Null(input.Source);
-        }
-
-        [Fact]
-        public void Load_TwoExistingFiles_ReturnsUsageError()
-        {
-            var directory = Directory.CreateTempSubdirectory();
-            try
-            {
-                string first = Path.Combine(directory.FullName, "one.mmd");
-                string second = Path.Combine(directory.FullName, "two.mmd");
-                File.WriteAllText(first, "graph TD\nA --> B");
-                File.WriteAllText(second, "graph LR\nC --> D");
-
-                var input = StartupInput.Load([first, second]);
-
-                AssertUsageError(input);
-            }
-            finally
-            {
-                directory.Delete(recursive: true);
-            }
+            Assert.Null(input.OutputPath);
         }
 
         [Theory]
@@ -134,16 +110,14 @@ namespace ZoppaMermaidViewer.Tests
 
         [Theory]
         [InlineData("one.mmd", "two.mmd")]
-        [InlineData("--output", "out.svg")]
+        [InlineData("input.mmd", "--svg-output", "out.svg")]
+        [InlineData("--svg-output", "out.svg")]
+        [InlineData("input.mmd", "--svg-output")]
+        [InlineData("--svg-output", "out.svg", "--svg-output")]
         public void Load_InvalidArguments_ReturnsUsageError(params string[] args)
         {
             var input = StartupInput.Load(args);
 
-            AssertUsageError(input);
-        }
-
-        private static void AssertUsageError(StartupInput input)
-        {
             Assert.StartsWith("ファイルは1つだけ", input.Error);
             Assert.Null(input.FileName);
             Assert.Null(input.Source);

@@ -3,26 +3,55 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ZoppaMermaidViewer"
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="ZoppaMermaidViewer" Height="540" Width="900" MinWidth="320" MinHeight="240">
+        Title="ZoppaMermaidViewer" Icon="App.ico" Height="540" Width="900" MinWidth="320" MinHeight="240">
     <Window.Resources>
+        <SolidColorBrush x:Key="BlueInk" Color="#153F72" />
+        <SolidColorBrush x:Key="BlueAccent" Color="#1766C7" />
+        <SolidColorBrush x:Key="BlueBorder" Color="#BCD6F0" />
+        <SolidColorBrush x:Key="BluePanel" Color="#E6F2FF" />
+        <!-- タブ見出しと待機画面にはプレビューと同じ32pxの方眼を使う。 -->
+        <DrawingBrush x:Key="GridPaper" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,32,32"
+                      ViewboxUnits="Absolute" Viewbox="0,0,32,32">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#F9FCFF" Geometry="M0,0 H32 V32 H0 Z" />
+                    <GeometryDrawing Brush="#EAF3FC" Geometry="M0,0 H32 V1 H1 V32 H0 Z" />
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
         <Style x:Key="Editor" TargetType="TextBox">
             <Setter Property="AcceptsReturn" Value="True" />
             <Setter Property="AcceptsTab" Value="True" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="12" />
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Foreground" Value="#253248" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#183652" />
+            <Setter Property="CaretBrush" Value="{StaticResource BlueAccent}" />
+            <Setter Property="SelectionBrush" Value="#74B6FF" />
             <Setter Property="FontFamily" Value="Consolas, Meiryo" />
             <Setter Property="FontSize" Value="{Binding ElementName=SourceSize, Path=Value, FallbackValue=14}" />
             <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         </Style>
-        <SolidColorBrush x:Key="TabForeground" Color="#060C19" />
-        <SolidColorBrush x:Key="TabBackground" Color="#F1F2F6" />
         <Style x:Key="RoundedButton" TargetType="ButtonBase">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="BorderBrush" Value="#BDBDBD" />
-            <Setter Property="Foreground" Value="#626262" />
+            <Setter Property="FocusVisualStyle">
+                <Setter.Value>
+                    <Style TargetType="Control">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Control">
+                                    <Rectangle Margin="3" RadiusX="3" RadiusY="3" IsHitTestVisible="False"
+                                               Stroke="#4783C2" StrokeThickness="1"
+                                               StrokeDashArray="1,3" StrokeDashCap="Round" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Background" Value="#CFE6FF" />
+            <Setter Property="BorderBrush" Value="#8FB9E4" />
+            <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -34,34 +63,59 @@
                                 <Border.Effect>
                                     <DropShadowEffect BlurRadius="3" ShadowDepth="1" Direction="270" Opacity="0.08" />
                                 </Border.Effect>
+                                <Border x:Name="Highlight" CornerRadius="5">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                            <GradientStop Color="#66FFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="0.48" />
+                                            <GradientStop Color="#121766C7" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
                             </Border>
                             <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Frame" Property="Background" Value="#F5F5F5" />
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#939393" />
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#448BDA" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Frame" Property="Background" Value="#E6E6E6" />
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.35" />
                                 <Setter TargetName="Frame" Property="Effect" Value="{x:Null}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#376BA4" />
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource BlueAccent}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Foreground" Value="#A6A6A6" />
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#D5D5D5" />
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0" />
+                                <Setter Property="Foreground" Value="#6886A5" />
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#B3CCE6" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="ZoomButton" TargetType="ButtonBase" BasedOn="{StaticResource RoundedButton}">
+            <Setter Property="Foreground" Value="#1056AB" />
+            <Setter Property="Background" Value="#D6EAFF" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C1DFFF" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#A6CFFF" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="#718399" />
+                    <Setter Property="Background" Value="#EFF3F7" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="FileButton" TargetType="Button" BasedOn="{StaticResource RoundedButton}">
-            <Setter Property="Foreground" Value="{StaticResource TabForeground}" />
-            <Setter Property="Background" Value="{StaticResource TabBackground}" />
+            <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
+            <Setter Property="Background" Value="{StaticResource BluePanel}" />
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="Margin" Value="0,2,8,2" />
             <Setter Property="ContentTemplate">
@@ -77,34 +131,46 @@
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F7FBFF" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#B9DBFF" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
-    <DockPanel>
-        <Border DockPanel.Dock="Top" Background="#F5F7FA" BorderBrush="#DCE2EA" BorderThickness="0,0,0,1" Padding="12,6">
+    <DockPanel Background="#F2F8FF">
+        <Border DockPanel.Dock="Top" Background="#CFE6FF" BorderBrush="{StaticResource BlueBorder}" BorderThickness="0,0,0,1" Padding="12,6">
             <DockPanel>
                 <WrapPanel x:Name="FileButtons">
                     <Button x:Name="OpenButton" Style="{StaticResource FileButton}" Click="OpenFile"
-                            Content="ファイルを開く…" Tag="M1,16 V3 H8 L10,5 H17 V8 M1,16 L5,8 H20 L16,16 Z" />
+                            Content="ファイルを開く" Tag="M1,16 V3 H8 L10,5 H17 V8 M1,16 L5,8 H20 L16,16 Z" />
                     <Button x:Name="SaveMmdButton" Style="{StaticResource FileButton}" Click="SaveMmd" IsEnabled="False"
-                            Content="mmdファイルの保存…" Tag="M2,2 H14 L18,6 V18 H2 Z M6,2 V8 H13 V2 M6,18 V12 H14 V18" />
+                            Content="ファイルの保存" Tag="M2,2 H14 L18,6 V18 H2 Z M6,2 V8 H13 V2 M6,18 V12 H14 V18" />
                     <Button x:Name="SaveImageButton" Style="{StaticResource FileButton}" Click="SaveImage" IsEnabled="False"
-                            Content="画像ファイルの保存…" Tag="M1,2 H19 V18 H1 Z M1,15 L7,9 11,13 14,10 19,15 M15,6 A1.5,1.5 0 1 1 12,6 A1.5,1.5 0 1 1 15,6 Z" />
+                            Content="画像出力" Tag="M1,2 H19 V18 H1 Z M1,15 L7,9 11,13 14,10 19,15 M15,6 A1.5,1.5 0 1 1 12,6 A1.5,1.5 0 1 1 15,6 Z" />
+                    <Button x:Name="SaveExcelButton" Style="{StaticResource FileButton}" Click="SaveExcel"
+                            IsEnabled="{Binding IsEnabled, ElementName=SaveImageButton}" Content="Excel出力…"
+                            ToolTip="Excel図形出力"
+                            Tag="M2,2 H18 V18 H2 Z M2,7 H18 M2,12 H18 M8,7 V18" />
                 </WrapPanel>
                 <TextBlock x:Name="FileLabel" Margin="6,0,0,0" VerticalAlignment="Center"
-                           Foreground="#36465B" TextTrimming="CharacterEllipsis" />
+                           Foreground="{StaticResource BlueInk}" TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>
-        <StatusBar DockPanel.Dock="Bottom" Background="#F5F7FA" Foreground="#36465B"
-                   BorderBrush="#DCE2EA" BorderThickness="0,1,0,0" Padding="8,3">
+        <StatusBar DockPanel.Dock="Bottom" Background="{StaticResource BluePanel}" Foreground="{StaticResource BlueInk}"
+                   BorderBrush="{StaticResource BlueBorder}" BorderThickness="0,1,0,0" Padding="8,3">
             <StatusBarItem DockPanel.Dock="Right">
                 <StackPanel x:Name="ZoomControls" Orientation="Horizontal" IsEnabled="False">
-                    <RepeatButton Style="{StaticResource RoundedButton}" Content="−" Width="28" Click="ZoomOut" ToolTip="縮小" />
+                    <RepeatButton Style="{StaticResource ZoomButton}" Content="−" Width="28" Click="ZoomOut" ToolTip="縮小" />
                     <Slider x:Name="ZoomSlider" Width="120" Margin="6,0" VerticalAlignment="Center"
                             Minimum="25" Maximum="400" Value="100" TickFrequency="5"
                             SmallChange="5" LargeChange="25" IsSnapToTickEnabled="True"
                             AutomationProperties.Name="図の表示倍率" />
-                    <RepeatButton Style="{StaticResource RoundedButton}" Content="＋" Width="28" Click="ZoomIn" ToolTip="拡大" />
-                    <Button Style="{StaticResource RoundedButton}" Width="48" Margin="6,0,0,0" Click="ResetZoom" ToolTip="100% に戻す"
+                    <RepeatButton Style="{StaticResource ZoomButton}" Content="＋" Width="28" Click="ZoomIn" ToolTip="拡大" />
+                    <Button Style="{StaticResource ZoomButton}" Width="48" Margin="6,0,0,0" Click="ResetZoom" ToolTip="100% に戻す"
                             Content="{Binding ElementName=ZoomSlider, Path=Value}" ContentStringFormat="{}{0:0}%" />
                 </StackPanel>
             </StatusBarItem>
@@ -118,21 +184,23 @@
                 <ColumnDefinition Width="5" />
                 <ColumnDefinition Width="3*" MinWidth="140" />
             </Grid.ColumnDefinitions>
-            <TabControl Margin="6,6,6,0" Background="White">
+            <TabControl Margin="6,6,6,0" Background="#FAFCFF">
                 <TabControl.Template>
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
-                            <Border DockPanel.Dock="Top" Background="{StaticResource TabBackground}" CornerRadius="10,10,0,0" Padding="6,2">
-                                <Grid IsItemsHost="True" KeyboardNavigation.TabNavigation="Once">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="8*" MaxWidth="84" />
-                                        <ColumnDefinition Width="10*" MaxWidth="100" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="8*" MaxWidth="84" />
-                                    </Grid.ColumnDefinitions>
-                                </Grid>
+                            <Border DockPanel.Dock="Top" Background="{StaticResource GridPaper}" CornerRadius="10,10,0,0">
+                                <Border Background="#A6CBE5FF" CornerRadius="10,10,0,0" Padding="6,2">
+                                    <Grid IsItemsHost="True" KeyboardNavigation.TabNavigation="Once">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="8*" MaxWidth="84" />
+                                            <ColumnDefinition Width="10*" MaxWidth="100" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8*" MaxWidth="84" />
+                                        </Grid.ColumnDefinitions>
+                                    </Grid>
+                                </Border>
                             </Border>
-                            <Border Background="{TemplateBinding Background}" BorderBrush="#F1F2F6" BorderThickness="2,0,2,0">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource BlueBorder}" BorderThickness="1,0,1,0">
                                 <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
                             </Border>
                         </DockPanel>
@@ -144,26 +212,27 @@
                             <Setter.Value>
                                 <ControlTemplate TargetType="TabItem">
                                     <Grid x:Name="HeaderArea" Background="Transparent" Height="28">
-                                        <Border BorderBrush="#CDD5E1" BorderThickness="{TemplateBinding BorderThickness}" Margin="0,6" />
+                                        <Border BorderBrush="{StaticResource BlueBorder}" BorderThickness="{TemplateBinding BorderThickness}" Margin="0,6" />
                                         <Viewbox StretchDirection="DownOnly" Margin="3,0">
                                             <StackPanel Orientation="Horizontal">
                                                 <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                                      Stroke="{StaticResource TabForeground}" StrokeThickness="1.3" StrokeLineJoin="Round"
+                                                      Stroke="{StaticResource BlueInk}" StrokeThickness="1.3" StrokeLineJoin="Round"
                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                       Width="14" Height="14" Stretch="Uniform" Margin="0,0,5,0" />
                                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center"
                                                                   TextElement.FontFamily="Consolas"
-                                                                  TextElement.Foreground="{StaticResource TabForeground}" />
+                                                                  TextElement.Foreground="{StaticResource BlueInk}" />
                                             </StackPanel>
                                         </Viewbox>
                                         <Border x:Name="Underline" Height="2" Margin="4,0" VerticalAlignment="Bottom" />
                                     </Grid>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="HeaderArea" Property="Background" Value="#E5E8EF" />
+                                            <Setter TargetName="HeaderArea" Property="Background" Value="#C4E1FF" />
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Underline" Property="Background" Value="#898994" />
+                                            <Setter TargetName="HeaderArea" Property="Background" Value="#E6F9FCFF" />
+                                            <Setter TargetName="Underline" Property="Background" Value="{StaticResource BlueAccent}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -175,7 +244,8 @@
                 <TabItem Header="コード" BorderThickness="0,0,1,0" ToolTip="Mermaid ソース"
                          Tag="M1,3 H19 V17 H1 Z M5,10 H6 M9,10 H10 M13,7 L16,10 13,13">
                     <Grid>
-                        <TextBox x:Name="SourceText" Style="{StaticResource Editor}" AutomationProperties.Name="Mermaid ソース" />
+                        <TextBox x:Name="SourceText" Style="{StaticResource Editor}"
+                                 AutomationProperties.Name="Mermaid ソース" />
                         <local:KeywordLayer Editor="{Binding ElementName=SourceText}" IsHitTestVisible="False" />
                     </Grid>
                 </TabItem>
@@ -187,11 +257,167 @@
                         <local:KeywordLayer Editor="{Binding ElementName=SettingsText}" IsJson="True" IsHitTestVisible="False" />
                     </Grid>
                 </TabItem>
+                <TabItem Grid.Column="3" Header="Tips" ToolTip="書き方と操作のヒント"
+                         Tag="M7,14 C7,11 3,11 3,7 A7,7 0 0 1 17,7 C17,11 13,11 13,14 Z M7,17 H13 M9,20 H11">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="14,4,14,16" TextElement.Foreground="#183652">
+                            <StackPanel.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                    <Setter Property="LineHeight" Value="20" />
+                                </Style>
+                                <Style x:Key="TipHeading" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Margin" Value="0,12,0,4" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
+                                </Style>
+                                <Style TargetType="Expander">
+                                    <Setter Property="Margin" Value="0,6,0,0" />
+                                    <Setter Property="Foreground" Value="{StaticResource BlueInk}" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                                <Style TargetType="TextBox">
+                                    <Setter Property="IsReadOnly" Value="True" />
+                                    <Setter Property="Margin" Value="0,6" />
+                                    <Setter Property="Padding" Value="8" />
+                                    <Setter Property="Background" Value="{StaticResource BluePanel}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource BlueBorder}" />
+                                    <Setter Property="FontFamily" Value="Consolas, Meiryo" />
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                            </StackPanel.Resources>
+                            <TextBlock Style="{StaticResource TipHeading}" Text="図の記述例" />
+                            <TextBlock Text="図の種類を選び、例の中で Ctrl + A、Ctrl + C を押して「コード」タブに貼り付けてください。" />
+                            <Expander Header="フローチャート" IsExpanded="True">
+                                <StackPanel>
+                                    <TextBox AutomationProperties.Name="フローチャートの記述例"
+                                             Text="flowchart LR&#10;    A[申請] --> B{承認？}&#10;    B -->|はい| C[完了]&#10;    B -->|いいえ| D[修正]&#10;    D --> A" />
+                                    <TextBlock Text="LR は左から右、TD は上から下に図を描きます。行頭に %% を付けるとコメントになります。" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="一部の文字サイズを変える">
+                                <StackPanel>
+                                    <TextBlock Text="フローチャートの「承認」だけを大きくするには、コードタブで style の後にノードの ID（B）を指定します。24px の数字を変えると文字サイズを調整できます。" />
+                                    <TextBox AutomationProperties.Name="承認だけを24pxにする例"
+                                             Text="flowchart LR&#10;    A[申請] --> B[承認] --> C[完了]&#10;    style B font-size:24px" />
+                                    <TextBlock Text="複数のノードを同じサイズにするには、classDef でスタイルを定義し、class で ID をカンマ区切りで指定します。この例では「申請」と「完了」だけが 22px になります。" />
+                                    <TextBox AutomationProperties.Name="申請と完了を22pxにする例"
+                                             Text="flowchart LR&#10;    A[申請] --> B[承認] --> C[完了]&#10;    classDef large font-size:22px&#10;    class A,C large" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="シーケンス図">
+                                <StackPanel>
+                                    <TextBlock Text="申請者と承認者のやり取りを、上から時系列で追います。" />
+                                    <TextBox AutomationProperties.Name="シーケンス図の記述例"
+                                             Text="sequenceDiagram&#10;    participant A as 申請者&#10;    participant B as 承認者&#10;    A->>B: 申請を提出&#10;    B-->>A: 結果を通知" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="状態遷移図">
+                                <StackPanel>
+                                    <TextBlock Text="申請の状態を示します。[*] は開始または終了を表します。" />
+                                    <TextBox AutomationProperties.Name="状態遷移図の記述例"
+                                             Text="stateDiagram-v2&#10;    [*] --> 下書き&#10;    下書き --> 審査中: 提出&#10;    審査中 --> 下書き: 差し戻し&#10;    審査中 --> 完了: 承認&#10;    完了 --> [*]" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="クラス図">
+                                <StackPanel>
+                                    <TextBlock Text="1人の利用者（User）が複数の申請（Request）を作成する関係を示します。" />
+                                    <TextBox AutomationProperties.Name="クラス図の記述例"
+                                             Text="classDiagram&#10;    User &quot;1&quot; --> &quot;0..*&quot; Request : 作成&#10;    User : +String name&#10;    Request : +String title&#10;    Request : +submit()" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="ガントチャート">
+                                <StackPanel>
+                                    <TextBlock Text="作業の期間と順序を示します。after design は設計完了後に開始する指定です。" />
+                                    <TextBox AutomationProperties.Name="ガントチャートの記述例"
+                                             Text="gantt&#10;    title 開発予定&#10;    dateFormat YYYY-MM-DD&#10;    section 開発&#10;    設計 :design, 2026-04-01, 2d&#10;    実装 :after design, 3d" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="円グラフ">
+                                <StackPanel>
+                                    <TextBlock Text="申請件数の内訳を示します。showData を付けると凡例に件数も表示されます。" />
+                                    <TextBox AutomationProperties.Name="円グラフの記述例"
+                                             Text="pie showData&#10;    title 申請状況&#10;    &quot;承認済み&quot; : 12&#10;    &quot;審査中&quot; : 5&#10;    &quot;差し戻し&quot; : 3" />
+                                </StackPanel>
+                            </Expander>
+                            <TextBlock Style="{StaticResource TipHeading}" Text="テーマの例" />
+                            <TextBlock Text="以下の JSON をコピーし、「設定」タブの内容と置き換えてください。複数の項目を使うときは、1 組の中かっこの中にカンマで区切って書きます。" />
+                            <Expander Header="標準（default）">
+                                <StackPanel>
+                                    <TextBlock Text="初期の配色に戻します。" />
+                                    <TextBox AutomationProperties.Name="標準（default）の設定例"
+                                             Text="{}{&quot;theme&quot;:&quot;default&quot;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="ダーク（dark）">
+                                <StackPanel>
+                                    <TextBlock Text="暗い背景の資料に合わせた配色です。" />
+                                    <TextBox AutomationProperties.Name="ダーク（dark）の設定例"
+                                             Text="{}{&quot;theme&quot;:&quot;dark&quot;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="フォレスト（forest）">
+                                <StackPanel>
+                                    <TextBlock Text="緑を基調にした配色です。" />
+                                    <TextBox AutomationProperties.Name="フォレスト（forest）の設定例"
+                                             Text="{}{&quot;theme&quot;:&quot;forest&quot;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="モノトーン（neutral）">
+                                <StackPanel>
+                                    <TextBlock Text="白黒で印刷する資料に向いています。" />
+                                    <TextBox AutomationProperties.Name="モノトーン（neutral）の設定例"
+                                             Text="{}{&quot;theme&quot;:&quot;neutral&quot;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="パステルブルー（base）">
+                                <StackPanel>
+                                    <TextBlock Text="基本テーマの塗り、枠線、文字、接続線を青系に指定します。" />
+                                    <TextBox AutomationProperties.Name="パステルブルー（base）の設定例"
+                                             Text="{}{&#10;  &quot;theme&quot;: &quot;base&quot;,&#10;  &quot;themeVariables&quot;: {&#10;    &quot;primaryColor&quot;: &quot;#DBEAFE&quot;,&#10;    &quot;primaryBorderColor&quot;: &quot;#2563EB&quot;,&#10;    &quot;primaryTextColor&quot;: &quot;#153F72&quot;,&#10;    &quot;lineColor&quot;: &quot;#376BA4&quot;&#10;  }&#10;}" />
+                                </StackPanel>
+                            </Expander>
+                            <TextBlock Style="{StaticResource TipHeading}" Text="表示設定の例" />
+                            <Expander Header="図全体の文字を大きくする">
+                                <StackPanel>
+                                    <TextBlock Text="図の基本文字サイズを 20px にします。" />
+                                    <TextBox AutomationProperties.Name="文字を大きくするの設定例"
+                                             Text="{}{&#10;  &quot;theme&quot;: &quot;base&quot;,&#10;  &quot;themeVariables&quot;: {&#10;    &quot;fontSize&quot;: &quot;20px&quot;&#10;  }&#10;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="フローチャートの間隔を広げる">
+                                <StackPanel>
+                                    <TextBlock Text="同じ段の図形の間隔と、段どうしの間隔を指定します。" />
+                                    <TextBox AutomationProperties.Name="フローチャートの間隔を広げるの設定例"
+                                             Text="{}{&#10;  &quot;theme&quot;: &quot;default&quot;,&#10;  &quot;layout&quot;: &quot;dagre&quot;,&#10;  &quot;look&quot;: &quot;classic&quot;,&#10;  &quot;flowchart&quot;: {&#10;    &quot;nodeSpacing&quot;: 80,&#10;    &quot;rankSpacing&quot;: 100&#10;  }&#10;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="フローチャートの線を直線にする">
+                                <StackPanel>
+                                    <TextBlock Text="経由点を直線で結びます。forest と組み合わせた例です。" />
+                                    <TextBox AutomationProperties.Name="フローチャートの線を直線にするの設定例"
+                                             Text="{}{&#10;  &quot;theme&quot;: &quot;forest&quot;,&#10;  &quot;layout&quot;: &quot;dagre&quot;,&#10;  &quot;look&quot;: &quot;classic&quot;,&#10;  &quot;flowchart&quot;: {&#10;    &quot;curve&quot;: &quot;linear&quot;&#10;  }&#10;}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="シーケンス図に連番を付ける">
+                                <StackPanel>
+                                    <TextBlock Text="メッセージに実行順の番号を表示します。" />
+                                    <TextBox AutomationProperties.Name="シーケンス図に連番を付けるの設定例"
+                                             Text="{}{&#10;  &quot;sequence&quot;: {&#10;    &quot;showSequenceNumbers&quot;: true&#10;  }&#10;}" />
+                                </StackPanel>
+                            </Expander>
+                            <TextBlock Style="{StaticResource TipHeading}" Text="キーワードを補完する" />
+                            <TextBlock Text="Ctrl + Space で候補を表示し、↑ ↓ で選びます。Enter または Tab で確定し、Esc で閉じます。" />
+                            <TextBlock Style="{StaticResource TipHeading}" Text="図を保存する" />
+                            <TextBlock Text="コードと設定を残すには「ファイルの保存」、PNG で共有するには「画像出力」、図形を編集するには「Excel出力」を使います。" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
             <Popup x:Name="Suggestions" PlacementTarget="{Binding ElementName=SourceText}"
                    Placement="Relative" Focusable="False">
                 <ListBox x:Name="Keywords" MinWidth="175" MaxHeight="196" Padding="3"
-                         FontFamily="Consolas, Meiryo" FontSize="14" BorderBrush="#B8C4D4"
+                         FontFamily="Consolas, Meiryo" FontSize="14" BorderBrush="{StaticResource BlueBorder}"
                          Focusable="False" AutomationProperties.Name="Mermaid キーワード候補"
                          PreviewMouseLeftButtonDown="ChooseKeyword">
                     <ListBox.ItemContainerStyle>
@@ -203,13 +429,13 @@
                 </ListBox>
             </Popup>
 
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#DCE2EA"
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{StaticResource BlueBorder}"
                           ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                           AutomationProperties.Name="ソースと図の幅を調整" />
             <wv:WebView2 Grid.Column="2" x:Name="Preview" Visibility="Hidden" />
-            <ScrollViewer Grid.Column="2" x:Name="MessagePanel" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Column="2" x:Name="MessagePanel" Background="{StaticResource GridPaper}" VerticalScrollBarVisibility="Auto">
                 <TextBlock x:Name="Message" Margin="24" TextWrapping="Wrap" FontSize="15"
-                           Foreground="#36465B" Text="Mermaid コードを入力するか、ファイルを開くと、ここに図が表示されます。" />
+                           Foreground="{StaticResource BlueInk}" Text="Mermaid コードを入力するか、ファイルを開くと、ここに図が表示されます。" />
             </ScrollViewer>
         </Grid>
     </DockPanel>

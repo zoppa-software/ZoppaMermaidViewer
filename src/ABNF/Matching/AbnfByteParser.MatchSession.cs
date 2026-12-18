@@ -213,35 +213,44 @@ public sealed partial class AbnfByteParser
         private Path[] MatchNumeric(AbnfNumeric numeric, int offset)
         {
             var bytes = _source.Span.Slice(offset);
+            var width = numeric.Width;
             if (numeric.RangeEnd is { } end) {
-                // 範囲は入力の 1 バイトと比較する。上限が 255 を超えても、範囲内のバイトには一致する。
-                if (bytes.Length == 0 || numeric.Values[0].CompareTo((long)bytes[0]) > 0
-                    || end.CompareTo((long)bytes[0]) < 0)
+                // 範囲は先頭から width バイトをビッグエンディアンの数値として読み、始点以上・終点以下かを比較する。
+                if (bytes.Length < width)
+                    return [];
+
+                ulong actual = 0;
+                for (var i = 0; i < width; i++)
+                    actual = (actual << 8) | bytes[i];
+
+                if (numeric.Values[0] > actual || end < actual)
                     return [];
                 if (_track)
-                    FurthestOffset = Math.Max(FurthestOffset, offset + 1);
-                return [new Path(offset + 1, null)];
+                    FurthestOffset = Math.Max(FurthestOffset, offset + width);
+                return [new Path(offset + width, null)];
             }
 
             if (!_track && numeric.Values is AbnfNumeric.ParsedValues parsed) {
-                var expected = parsed.Bytes;
-                return expected is not null && bytes.StartsWith(expected.AsSpan())
+                var expected = parsed.Bytes!;
+                return bytes.StartsWith(expected.AsSpan())
                     ? [new Path(offset + expected.Length, null)]
                     : [];
             }
 
+            // 単一値と連結は、各値をその幅のビッグエンディアンのバイト列として照合する。
             // 呼び出し元から渡された値の列は、照合時点の内容を読み取る。
-            if (!_track && numeric.Values.Count > bytes.Length)
-                return [];
-
-            for (var i = 0; i < numeric.Values.Count; i++) {
-                if (i == bytes.Length || numeric.Values[i].CompareTo((long)bytes[i]) != 0)
-                    return [];
-                if (_track)
-                    FurthestOffset = Math.Max(FurthestOffset, offset + i + 1);
+            var position = 0;
+            foreach (var value in numeric.Values) {
+                var valueWidth = AbnfNumeric.GetWidth(value);
+                for (var i = valueWidth - 1; i >= 0; i--, position++) {
+                    if (position == bytes.Length || bytes[position] != (byte)((value >> (8 * i)) & 0xFF))
+                        return [];
+                    if (_track)
+                        FurthestOffset = Math.Max(FurthestOffset, offset + position + 1);
+                }
             }
 
-            return [new Path(offset + numeric.Values.Count, null)];
+            return [new Path(offset + position, null)];
         }
 
         // 1 つの規則を特定のバイト位置から照合したときの状態。

@@ -302,8 +302,7 @@ public sealed partial class AbnfByteParser
         private static FixedTerminal? GetFixedTerminal(AbnfExpression expression) => UnwrapGroup(expression) switch
         {
             AbnfLiteral literal => new FixedTerminal(literal, literal.Value.Length),
-            AbnfNumeric { Values: AbnfNumeric.ParsedValues } numeric =>
-                new FixedTerminal(numeric, numeric.RangeEnd is null ? numeric.Values.Count : 1),
+            AbnfNumeric { Values: AbnfNumeric.ParsedValues } numeric => new FixedTerminal(numeric, numeric.Width),
             _ => null
         };
 

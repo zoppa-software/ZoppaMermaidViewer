@@ -63,7 +63,13 @@ public sealed class AbnfParser
     /// 改行、またはセミコロンで始まるコメントとそれに続く改行を読み進めます。
     /// </summary>
     /// <returns>行末が消費された場合は true、それ以外は false。</returns>
-    /// <exception cref="AbnfParseException">コメント内で水平空白と印字可能な ASCII 文字以外の文字に遭遇した場合。</exception>
+    /// <remarks>
+    /// 【RFC 5234 からの意図的な逸脱】RFC 5234 の comment は <c>";" *(WSP / VCHAR) CRLF</c> で、
+    /// コメントに使えるのは ASCII の印字可能文字と空白だけです。本実装では、日本語などの非 ASCII 文字も
+    /// コメントに使えるようにしています。コメントは文法の意味に影響しないため、文法の日本語説明を
+    /// 文法ファイルの中に書けるようにすることが目的です。
+    /// </remarks>
+    /// <exception cref="AbnfParseException">コメントの末尾に改行がない場合。</exception>
     private bool ConsumeLineEnd()
     {
         // 改行または行末コメントを消費する
@@ -71,8 +77,8 @@ public sealed class AbnfParser
             return Take('\n');
         }
 
-        // 行末コメントの内容を読み飛ばす
-        while (IsHorizontalSpace(Current) || Current is >= '!' and <= '~') {
+        // 行末コメントの内容を改行まで読み飛ばす（RFC 5234 からの逸脱: 非 ASCII 文字も許可）
+        while (!AtEnd && Current != '\n') {
             _position++;
         }
 
@@ -347,8 +353,14 @@ public sealed class AbnfParser
             }
         }
 
+        // 各値と範囲の終点が 8 バイト以内であることを確認する
+        if (values.Any(value => AbnfNumeric.GetWidth(value) == 0)
+            || rangeEnd is { } end && AbnfNumeric.GetWidth(end) == 0) {
+            throw Error(ExceptionMessages.Get("NumericValueTooLarge"));
+        }
+
         // ここまでで、最初の数値、範囲の終点、または値列が読み取られた状態
-        return new AbnfNumeric(radix, new AbnfNumeric.ParsedValues(values), rangeEnd);
+        return new AbnfNumeric(radix, new AbnfNumeric.ParsedValues(values, rangeEnd), rangeEnd);
     }
 
     /// <summary>
