@@ -133,7 +133,7 @@
                     <Button x:Name="SaveImageButton" Style="{StaticResource FileButton}" Click="SaveImage" IsEnabled="{Binding CanExport}"
                             Content="画像出力" Tag="M1,2 H19 V18 H1 Z M1,15 L7,9 11,13 14,10 19,15 M15,6 A1.5,1.5 0 1 1 12,6 A1.5,1.5 0 1 1 15,6 Z" />
                     <Button x:Name="SaveExcelButton" Style="{StaticResource FileButton}" Click="SaveExcel"
-                            IsEnabled="{Binding CanExport}" Content="Excel出力…"
+                            IsEnabled="{Binding CanExport}" Content="Excel出力"
                             ToolTip="Excel図形出力"
                             Tag="M2,2 H18 V18 H2 Z M2,7 H18 M2,12 H18 M8,7 V18" />
                 </WrapPanel>
