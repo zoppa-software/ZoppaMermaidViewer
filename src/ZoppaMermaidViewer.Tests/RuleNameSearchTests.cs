@@ -17,7 +17,7 @@ namespace ZoppaMermaidViewer.Tests
 
         [Theory]
         [InlineData("", 0, 1, 2, 3, 4, 5)]
-        [InlineData(">", 0, 4, 5)]
+        [InlineData("> item", 0, 5)]
         [InlineData("item", 0, 2, 5)]
         [InlineData("^ITEM", 0, 2, 3, 5)]
         [InlineData("$item", 0, 1, 2, 5)]
@@ -26,7 +26,13 @@ namespace ZoppaMermaidViewer.Tests
         [InlineData("item: 1..2", 2)]
         [InlineData("item: ..2", 0, 2)]
         [InlineData("item: 1..", 2, 5)]
-        [InlineData(":2..4", 2, 3)]
+        [InlineData("item-end", 3)]
+        [InlineData("item>subitem", 1)]
+        [InlineData("> item>subitem", 1)]
+        [InlineData("subitem>item", 2)]
+        [InlineData("item:0..1>subitem", 1)]
+        [InlineData("item:1..2>subitem")]
+        [InlineData("item>missing")]
         public void FindByRuleName_Query_ReturnsMatchingOffsets(string query, params int[] expected)
         {
             var result = AbnfByteMatchList.FindByRuleName(Source, query);
@@ -47,9 +53,42 @@ namespace ZoppaMermaidViewer.Tests
         [InlineData("item:-1..")]
         [InlineData("item:..x")]
         [InlineData("item:1")]
-        public void FindByRuleName_InvalidRange_ThrowsFormatException(string query)
+        [InlineData(">")]
+        [InlineData("^")]
+        [InlineData(":2..4")]
+        [InlineData("item>")]
+        [InlineData("> > item")]
+        [InlineData("item name:")]
+        [InlineData("item name")]
+        [InlineData("item name>child")]
+        [InlineData("item!")]
+        [InlineData("item_x")]
+        [InlineData("item.x")]
+        [InlineData("1item")]
+        [InlineData("-item")]
+        public void FindByRuleName_InvalidQuery_ThrowsFormatException(string query)
         {
             Assert.Throws<FormatException>(() => AbnfByteMatchList.FindByRuleName(Source, query));
+        }
+
+        [Fact]
+        public void FindByRuleName_ConcurrentCalls_MatchSequentialResults()
+        {
+            // 検索式の文法は共有パーサーで照合するため、並列に呼んでも結果が変わらないことを確認する
+            var queries = new[] { "item", "item>subitem", "> item>subitem", "subitem>item", "^ITEM", "item:0..1>subitem", "" };
+            var expected = queries
+                .Select(query => AbnfByteMatchList.FindByRuleName(Source, query).Select(match => match.Offset).ToArray())
+                .ToArray();
+
+            var mismatches = new System.Collections.Concurrent.ConcurrentBag<string>();
+            Parallel.For(0, 400, i => {
+                var index = i % queries.Length;
+                var actual = AbnfByteMatchList.FindByRuleName(Source, queries[index]).Select(match => match.Offset).ToArray();
+                if (!actual.SequenceEqual(expected[index]))
+                    mismatches.Add(queries[index]);
+            });
+
+            Assert.Empty(mismatches);
         }
     }
 }

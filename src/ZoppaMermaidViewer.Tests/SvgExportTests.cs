@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using Xunit;
@@ -53,13 +54,97 @@ namespace ZoppaMermaidViewer.Tests
             Assert.False(File.Exists(OutputPath));
         }
 
-        private async Task<(int ExitCode, string Error)> ExportAsync(string source)
+        [Fact]
+        public async Task ExcelExport_Flowchart_WritesEditableShapesAndConnectors()
+        {
+            const string file = "申請 フロー.xlsx";
+            var result = await ExportAsync("flowchart LR\nA[申請] -->|はい| B{確認} --> C((完了))", "--excel-output", file);
+            Assert.True(result.ExitCode == 0, result.Error);
+
+            using var archive = ZipFile.OpenRead(Path.Combine(directory.FullName, file));
+            XNamespace sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XNamespace types = "http://schemas.openxmlformats.org/package/2006/content-types";
+            using (var manifest = archive.GetEntry("[Content_Types].xml")!.Open())
+            {
+                var overrides = XElement.Load(manifest).Elements(types + "Override");
+                Assert.Contains(overrides, item => (string?)item.Attribute("PartName") == "/xl/workbook.xml");
+            }
+            using (var workbook = archive.GetEntry("xl/workbook.xml")!.Open())
+            {
+                Assert.Single(XElement.Load(workbook).Descendants(sheet + "workbookView"));
+            }
+            var entry = archive.GetEntry("xl/drawings/drawing1.xml");
+            Assert.NotNull(entry);
+            using var stream = entry.Open();
+            var drawing = XElement.Load(stream);
+            XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            Assert.Empty(drawing.Descendants(xdr + "pic"));
+            Assert.NotEmpty(drawing.Elements(xdr + "twoCellAnchor"));
+            Assert.All(drawing.Descendants(xdr + "from").Concat(drawing.Descendants(xdr + "to")), origin =>
+            {
+                Assert.InRange((long)origin.Element(xdr + "colOff")!, 0, 64 * 9525 - 1);
+                Assert.InRange((long)origin.Element(xdr + "rowOff")!, 0, 20 * 9525 - 1);
+            });
+            var labels = drawing.Descendants(xdr + "sp").Where(s => s.Descendants(a + "t").Any())
+                .ToDictionary(s => s.Descendants(a + "t").First().Value,
+                    s => (string?)s.Descendants(a + "prstGeom").Single().Attribute("prst"));
+            Assert.Equal("rect", labels["申請"]);
+            Assert.Equal("diamond", labels["確認"]);
+            Assert.Equal("ellipse", labels["完了"]);
+            Assert.Contains("はい", labels.Keys);
+            var connectors = drawing.Descendants(xdr + "cxnSp").ToArray();
+            Assert.Equal(2, connectors.Length);
+            Assert.All(connectors, edge =>
+            {
+                Assert.Single(edge.Descendants(a + "tailEnd"));
+                Assert.Single(edge.Descendants(a + "stCxn"));
+                Assert.Single(edge.Descendants(a + "endCxn"));
+                Assert.Equal("straightConnector1", (string?)edge.Descendants(a + "prstGeom").Single().Attribute("prst"));
+            });
+        }
+
+        [Fact]
+        public async Task ExcelExport_ApprovalLoop_UsesStandardConnectorsWithValidShapeReferences()
+        {
+            const string source = """
+                flowchart LR
+                    A["申請を提出"] --> B{"承認する？"}
+                    B -->|はい| C["結果を通知"]
+                    B -->|いいえ| D["申請を修正"]
+                    D --> A
+                """;
+            var result = await ExportAsync(source, "--excel-output", "approval.xlsx");
+            Assert.True(result.ExitCode == 0, result.Error);
+            using var archive = ZipFile.OpenRead(Path.Combine(directory.FullName, "approval.xlsx"));
+            using var stream = archive.GetEntry("xl/drawings/drawing1.xml")!.Open();
+            var drawing = XElement.Load(stream);
+            XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var nodeIds = drawing.Descendants(xdr + "sp")
+                .Select(node => (int)node.Descendants(xdr + "cNvPr").Single().Attribute("id")!).ToHashSet();
+            var edges = drawing.Descendants(xdr + "cxnSp").ToArray();
+            Assert.Equal(4, edges.Length);
+            Assert.All(edges, edge =>
+            {
+                Assert.Empty(edge.Descendants(a + "custGeom"));
+                Assert.Single(edge.Descendants(a + "tailEnd"));
+                var sites = edge.Descendants(a + "stCxn").Concat(edge.Descendants(a + "endCxn"));
+                Assert.NotEmpty(sites);
+                Assert.All(sites, site => Assert.Contains((int)site.Attribute("id")!, nodeIds));
+            });
+            Assert.Contains(edges, edge => (string?)edge.Descendants(a + "prstGeom").Single().Attribute("prst") == "bentConnector5"
+                && (bool?)edge.Descendants(a + "xfrm").Single().Attribute("flipH") == true);
+        }
+
+        private async Task<(int ExitCode, string Error)> ExportAsync(string source,
+            string option = "--svg-output", string output = OutputName)
         {
             await File.WriteAllTextAsync(Path.Combine(directory.FullName, InputName), source);
             var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZoppaMermaidViewer.exe"))
             {
                 WorkingDirectory = directory.FullName,
-                ArgumentList = { InputName, "--output", OutputName },
+                ArgumentList = { option, output, InputName },
                 UseShellExecute = false,
                 RedirectStandardError = true,
                 StandardErrorEncoding = Encoding.UTF8,

@@ -1,7 +1,8 @@
 using Abnf;
+using System;
+using System.Data;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Data;
 
 [assembly: InternalsVisibleTo("ZoppaMermaidViewer.Tests")]
 
@@ -10,6 +11,8 @@ namespace ZoppaMermaidViewer
     internal sealed record StartupInput(string? FileName = null, string? Source = null, string? Error = null,
         string? OutputPath = null)
     {
+        internal static bool IsOutputOption(string arg) => arg is "--output" or "--svg-output" or "--excel-output";
+
         public static StartupInput Load(string[] args)
         {
             if (args.Length == 0)
@@ -17,42 +20,15 @@ namespace ZoppaMermaidViewer
                 return new();
             }
 
-            int outputIndex = Array.IndexOf(args, "--output");
-            if (outputIndex >= 0)
-            {
-                if (args.Length != 3 || outputIndex > 1 || args.LastIndexOf("--output") != outputIndex)
-                {
-                    return new(Error: "ファイルは1つだけ指定してください。使い方: ZoppaMermaidViewer 入力.mmd --output 出力.svg");
-                }
-                string output = args[outputIndex + 1];
-                string input = args[outputIndex == 0 ? 2 : 0];
-                if (!string.Equals(Path.GetExtension(output), ".svg", StringComparison.OrdinalIgnoreCase))
-                {
-                    return new(Error: "出力ファイルの拡張子は .svg を指定してください。");
-                }
-                try
-                {
-                    if (string.Equals(Path.GetFullPath(input), Path.GetFullPath(output), StringComparison.OrdinalIgnoreCase))
-                    {
-                        return new(Error: "入力と出力には別のファイルを指定してください。");
-                    }
-                }
-                catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
-                {
-                    return new(Error: ex.Message);
-                }
-                return Load([input]) with { OutputPath = output };
-            }
-
             const string commandRule = """
-            arguments = option-only / option-pattern / file-pattern
-            option-only = option *(NUL option)
-            option-pattern = option *(NUL option) *(NUL mermaid-file)
+            arguments = export-pattern / help-pattern / file-pattern
+            export-pattern = (svg-output / excel-output) NUL mermaid-file
+            help-pattern = help *(NUL mermaid-file)
             file-pattern = mermaid-file *(NUL mermaid-file)
             mermaid-file = file-name
-
-            option = help
-            help   = %s"--help" / %s"-h"
+            help = %s"--help" / %s"-h"
+            svg-output = %s"--svg-output" NUL file-name
+            excel-output = %s"--excel-output" NUL file-name
 
             file-name-char = name-ascii / name-utf8
             file-name = [drive-prefix path-separator] 1*file-name-char *(path-separator 1*file-name-char)
@@ -78,23 +54,39 @@ namespace ZoppaMermaidViewer
             try
             {
                 var parsed = AbnfCommandParser.ParseOrThrow(commandRule, "arguments", args);
-                if (parsed["help"].Any()) {
+                if (parsed["help"].Any())
+                {
                     return new(Error: "ヘルプを表示します。");
                 }
-                if (parsed["mermaid-file"].Any()) {
-                    if (parsed["mermaid-file"].Count == 1) {
-                        try {
-                            string path = parsed["mermaid-file"].First().Value;
-                            return new(Path.GetFileName(path), File.ReadAllText(path));
-                        }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                            or ArgumentException or NotSupportedException) {
-                            return new(Error: $"ファイルを読み込めませんでした。\n{ex.Message}");
-                        }
-                    }
+
+                var files = parsed["mermaid-file"];
+                bool excel = parsed["excel-output"].Any();
+                var outputs = parsed[excel ? "excel-output > file-name" : "svg-output > file-name"];
+                if (files.Count != 1 || args.Count(IsOutputOption) != outputs.Count)
+                {
                     return new(Error: "ファイルは1つだけ指定してください。空白を含むパスは二重引用符で囲んでください。");
                 }
-                return new(Error: "ファイルを指定してください。");
+
+                string input = files[0].Value;
+                string? output = outputs.SingleOrDefault()?.Value;
+                if (output != null)
+                {
+                    string extension = excel ? ".xlsx" : ".svg";
+                    if (!string.Equals(Path.GetExtension(output), extension, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new(Error: $"出力ファイルの拡張子は {extension} を指定してください。");
+                    }
+                    if (string.Equals(Path.GetFullPath(input), Path.GetFullPath(output), StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new(Error: "入力と出力には別のファイルを指定してください。");
+                    }
+                }
+                return new(Path.GetFileName(input), File.ReadAllText(input), OutputPath: output);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                or ArgumentException or NotSupportedException)
+            {
+                return new(Error: $"ファイルを読み込めませんでした。\n{ex.Message}");
             }
             catch (DataException ex)
             {

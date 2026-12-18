@@ -12,7 +12,7 @@ namespace ZoppaMermaidViewer
             base.OnStartup(e);
 
             var input = StartupInput.Load(e.Args);
-            if (e.Args.Contains("--output"))
+            if (e.Args.Any(StartupInput.IsOutputOption))
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 try
@@ -21,13 +21,14 @@ namespace ZoppaMermaidViewer
                     {
                         throw new InvalidDataException(input.Error);
                     }
-                    await ExportSvgAsync(input.Source, input.OutputPath);
+                    await ExportDiagramAsync(input.Source, input.OutputPath);
                     Shutdown(0);
                 }
                 catch (Exception ex)
                 {
                     Console.OutputEncoding = new UTF8Encoding(false);
-                    Console.Error.WriteLine($"SVG 出力エラー: {ex.Message}");
+                    string format = e.Args.Contains("--excel-output") ? "Excel" : "SVG";
+                    Console.Error.WriteLine($"{format} 出力エラー: {ex.Message}");
                     Shutdown(1);
                 }
                 return;
@@ -38,7 +39,7 @@ namespace ZoppaMermaidViewer
             window.ShowInput(input);
         }
 
-        private static async Task ExportSvgAsync(string source, string outputPath)
+        private static async Task ExportDiagramAsync(string source, string outputPath)
         {
             if (string.IsNullOrWhiteSpace(source) || source.Length > 40000)
             {
@@ -56,7 +57,14 @@ namespace ZoppaMermaidViewer
                 WebRenderer.Configure(core);
                 await WebRenderer.LoadAsync(core);
                 string svg = await DiagramRenderer.RenderAsync(core, source, CancellationToken.None);
-                await File.WriteAllTextAsync(outputPath, svg);
+                if (Path.GetExtension(outputPath).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ExcelExport.SaveAsync(core, outputPath);
+                }
+                else
+                {
+                    await File.WriteAllTextAsync(outputPath, svg);
+                }
             }
             finally
             {

@@ -129,7 +129,7 @@ namespace ZoppaMermaidViewer
             var input = StartupInput.Load([dialog.FileName]);
             if (input.Error != null)
             {
-                MessageBox.Show(this, input.Error, "読み込みエラー");
+                NotificationDialog.ShowError(this, "読み込みエラー", input.Error);
             }
             else if (ConfirmDiscard())
             {
@@ -147,7 +147,7 @@ namespace ZoppaMermaidViewer
             }
             catch (FormatException ex)
             {
-                MessageBox.Show(this, ex.Message, "設定エラー");
+                NotificationDialog.ShowError(this, "設定エラー", ex.Message);
                 return;
             }
             await SaveFileAsync("mmd", "Mermaid", async path =>
@@ -166,6 +166,11 @@ namespace ZoppaMermaidViewer
                 var png = await WebRenderer.ExportPngAsync(Preview.CoreWebView2);
                 await File.WriteAllBytesAsync(path, png);
             });
+        }
+
+        private async void SaveExcel(object sender, RoutedEventArgs e)
+        {
+            await SaveFileAsync("xlsx", "Excel ブック", path => ExcelExport.SaveAsync(Preview.CoreWebView2, path));
         }
 
         private async Task SaveFileAsync(string extension, string format, Func<string, Task> save)
@@ -192,8 +197,7 @@ namespace ZoppaMermaidViewer
             {
                 if (!lifetime.IsCancellationRequested)
                 {
-                    MessageBox.Show(this, $"ファイルを保存できませんでした。\n{ex.Message}",
-                        "保存エラー", MessageBoxButton.OK, MessageBoxImage.Error);
+                    NotificationDialog.ShowError(this, "保存エラー", $"ファイルを保存できませんでした。\n{ex.Message}");
                 }
             }
             finally
@@ -371,9 +375,7 @@ namespace ZoppaMermaidViewer
 
         private bool ConfirmDiscard()
         {
-            return CurrentDocument == savedDocument || MessageBox.Show(this,
-                "保存していないコードや設定の変更を破棄しますか？", "変更の確認",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            return CurrentDocument == savedDocument || NotificationDialog.ConfirmDiscard(this);
         }
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
