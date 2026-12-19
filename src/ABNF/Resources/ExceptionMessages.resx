@@ -72,4 +72,25 @@
   <data name="ParseErrorWithLocation" xml:space="preserve">
     <value>{0} 行 {1} 列: {2}</value>
   </data>
+  <data name="CommandParseFailed" xml:space="preserve">
+    <value>引数を解析できませんでした。{0}</value>
+  </data>
+  <data name="CommandArgumentPosition" xml:space="preserve">
+    <value>第{0}引数の{1}文字目「{2}」で停止しました。</value>
+  </data>
+  <data name="CommandArgumentEnd" xml:space="preserve">
+    <value>第{0}引数の末尾で停止しました（{1}文字一致）。</value>
+  </data>
+  <data name="CommandInputEnd" xml:space="preserve">
+    <value>入力の末尾で停止しました。</value>
+  </data>
+  <data name="InvalidQuerySyntax" xml:space="preserve">
+    <value>検索式が文法に一致しません。</value>
+  </data>
+  <data name="QueryStartExceedsEnd" xml:space="preserve">
+    <value>開始位置が終了位置を超えています。</value>
+  </data>
+  <data name="InvalidQueryBound" xml:space="preserve">
+    <value>検索範囲の位置には 0 以上の整数を指定してください。</value>
+  </data>
 </root>

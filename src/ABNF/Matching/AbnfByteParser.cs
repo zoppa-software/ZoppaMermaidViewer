@@ -39,32 +39,39 @@ public sealed partial class AbnfByteParser
     /// <exception cref="ArgumentException">通常定義が重複するか、追加定義に先行する通常定義がない場合。</exception>
     public AbnfByteParser(IEnumerable<AbnfRule> rules)
     {
-        if (rules is null)
+        // rules が null の場合は、ArgumentNullException を送出します。
+        if (rules is null) { 
             throw new ArgumentNullException(nameof(rules));
+        }
 
+        // 追加定義（=/）は、先に通常定義（=）が現れた規則にだけ選択肢を追加できます。
         foreach (var rule in rules) {
             if (rule.IsIncremental) {
-                if (!_rules.TryGetValue(rule.Name, out var definition))
+                // 追加定義の場合は、同名の通常定義がすでに登録されていることを確認します。
+                if (!_rules.TryGetValue(rule.Name, out var definition)) {
                     throw new ArgumentException(ExceptionMessages.Format("MissingBaseRule", rule.Name), nameof(rules));
-
+                }
                 definition.Alternatives.Add(rule.Expression);
             }
             else {
-                if (_rules.ContainsKey(rule.Name))
+                // 通常定義の場合は、同名の通常定義がないことを確認します。
+                if (_rules.ContainsKey(rule.Name)) { 
                     throw new ArgumentException(ExceptionMessages.Format("DuplicateBaseRule", rule.Name), nameof(rules));
-
+                }
                 _rules.Add(rule.Name, new Rule(rule.Name, [rule.Expression]));
             }
         }
 
+        // 組み込み規則は最後に補うため、追加定義だけで組み込み規則を拡張することはできません。
         foreach (var rule in CoreRules) {
-            if (!_rules.ContainsKey(rule.Name))
+            if (!_rules.ContainsKey(rule.Name)) { 
                 _rules.Add(rule.Name, new Rule(rule.Name, [rule.Expression]));
+            }
         }
     }
 
     /// <summary>指定した規則で入力全体を解析します。</summary>
-    /// <param name="ruleName">解析を開始する規則名。ASCII の大小文字を区別しません。</param>
+    /// <param name="ruleName">解析を開始する規則名。大文字と小文字を区別しません。</param>
     /// <param name="source">解析するバイト列。</param>
     /// <returns>開始規則を根とする一致結果。入力全体に一致する経路が複数ある場合はそのうちの 1 件、不一致の場合は <see langword="null"/>。</returns>
     /// <remarks>候補と再評価の状態は、この呼び出し専用のセッションに保持します。</remarks>
@@ -75,20 +82,44 @@ public sealed partial class AbnfByteParser
     public AbnfByteMatch? Parse(string ruleName, ReadOnlyMemory<byte> source)
         => ParseCore(ruleName, source, false, out _);
 
-    /// <summary>全体一致を試み、失敗時も各候補が先頭から一致した最大バイト数を返します。</summary>
-    /// <remarks>終端の途中までの一致を含みます。入力末尾まで進んでも後続の要素が不足すると結果は null です。</remarks>
+    /// <summary>指定した規則で入力全体を解析し、先頭から何バイトまで一致したかを記録します。</summary>
+    /// <param name="ruleName">解析を開始する規則名。大文字と小文字を区別しません。</param>
+    /// <param name="source">解析するバイト列。</param>
+    /// <param name="furthestOffset">
+    /// 成功時は入力のバイト数。失敗時は、照合した候補のうち、入力の先頭から一致したバイト数の最大値。
+    /// 文字列リテラルや数値列の途中までの一致も含みます。
+    /// </param>
+    /// <returns>入力全体に一致した結果のうち 1 件。一致しない場合は <see langword="null"/>。</returns>
+    /// <remarks>入力末尾まで一致しても、規則が要求する後続の要素が不足していれば解析は失敗します。</remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="ruleName"/> が <see langword="null"/> の場合。</exception>
+    /// <exception cref="ArgumentException">開始規則が定義されていない場合。</exception>
+    /// <exception cref="InvalidOperationException">解析中に未定義の規則を参照した場合。</exception>
+    /// <exception cref="NotSupportedException">解析中に自由記述など、バイト列との照合に対応していない式に到達した場合。</exception>
     public AbnfByteMatch? Parse(string ruleName, ReadOnlyMemory<byte> source, out int furthestOffset)
         => ParseCore(ruleName, source, true, out furthestOffset);
 
+    /// <summary>呼び出しごとに照合セッションを作成し、入力全体を解析します。</summary>
+    /// <param name="ruleName">解析を開始する規則名。</param>
+    /// <param name="source">解析するバイト列。</param>
+    /// <param name="track">解析失敗時に備えて、先頭から一致した最大バイト数を記録するかどうか。</param>
+    /// <param name="furthestOffset">成功時は入力のバイト数。失敗時は記録した最大バイト数。記録しない場合の失敗時は 0。</param>
+    /// <returns>入力全体に一致した結果のうち 1 件。一致しない場合は <see langword="null"/>。</returns>
     private AbnfByteMatch? ParseCore(string ruleName, ReadOnlyMemory<byte> source, bool track, out int furthestOffset)
     {
-        if (ruleName is null)
+        // ruleName が null の場合は、ArgumentNullException を送出します。
+        if (ruleName is null) { 
             throw new ArgumentNullException(nameof(ruleName));
-        if (!_rules.TryGetValue(ruleName, out var rule))
+        }
+        // 開始規則を検索し、見つからない場合は ArgumentException を送出します。
+        if (!_rules.TryGetValue(ruleName, out var rule)) {
             throw new ArgumentException(ExceptionMessages.Format("UndefinedStartRule", ruleName), nameof(ruleName));
+        }
 
+        // 照合セッションを作成し、指定した規則で入力を解析します。
         var session = new MatchSession(_rules, source);
         var match = session.Parse(rule, track);
+
+        // 解析に成功した場合は入力のバイト数を、失敗した場合はセッションが記録した最大一致バイト数を設定します。
         furthestOffset = match is null ? session.FurthestOffset : source.Length;
         return match;
     }

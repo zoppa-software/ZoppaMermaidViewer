@@ -492,6 +492,30 @@ public class AbnfByteParserTests
     }
 
     [Fact]
+    public void ToHexTreeString_SlicedInput_FormatsHexInChildOrder()
+    {
+        var parser = new AbnfByteParser(AbnfParser.Parse("""
+            root = pair end
+            pair = %x00.0A
+            end = %xFF
+            """));
+        var input = new byte[] { 1, 0, 10, 255, 2 };
+        var match = Assert.IsType<AbnfByteMatch>(parser.Parse("root", input.AsMemory(1, 3)));
+        var expected = string.Join(Environment.NewLine,
+            ">root [0, 3) 00 0A FF", ">  pair [0, 2) 00 0A", ">  end [2, 3) FF", "");
+
+        Assert.Equal(expected, match.ToHexTreeString(">"));
+    }
+
+    [Fact]
+    public void ToHexTreeString_EmptyMatch_LeavesContentEmpty()
+    {
+        var match = new AbnfByteMatch(ReadOnlyMemory<byte>.Empty, "empty", 0, 0, AbnfByteMatchList.Empty);
+
+        Assert.Equal("empty [0, 0) " + Environment.NewLine, match.ToHexTreeString());
+    }
+
+    [Fact]
     public void UsesOnlyTheWidestReferencedChoiceAtTheRepetitionLimit()
     {
         var parser = new AbnfByteParser(AbnfParser.Parse("""

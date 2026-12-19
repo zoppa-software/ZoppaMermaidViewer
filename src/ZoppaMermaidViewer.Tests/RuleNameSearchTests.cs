@@ -41,6 +41,9 @@ namespace ZoppaMermaidViewer.Tests
 
         [Theory]
         [InlineData("missing")]
+        [InlineData("item:0..0")]
+        [InlineData("item:..0")]
+        [InlineData("item>subitem:0..0")]
         [InlineData("item:2..2")]
         [InlineData("item:10..")]
         public void FindByRuleName_NoMatches_ReturnsSharedEmpty(string query)

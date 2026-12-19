@@ -23,24 +23,35 @@ public sealed class AbnfCommandParser
     {
         var arguments = args as string[] ?? args.ToArray();
         return ParseCore(ruleString, ruleName, arguments, true, out int offset)
-            ?? throw new DataException($"引数を解析できませんでした。{DescribePosition(arguments, offset)}");
+            ?? throw new DataException(ExceptionMessages.Format("CommandParseFailed", DescribePosition(arguments, offset)));
     }
+
+    /// <summary>
+    /// 指定した名前付き ABNF 規則に従って引数を解析します。
+    /// </summary>
+    /// <remarks>引数は NUL 区切り文字で連結されます。引数に NUL 文字が含まれる場合は、解析前に拒否されます。</remarks>
+    /// <param name="ruleString">ABNF 文法テキスト。</param>
+    /// <param name="ruleName">解析対象の規則名。</param>
+    /// <param name="args">NUL 区切り文字で連結し、UTF-8 に変換する引数値。</param>
+    /// <param name="track"><see langword="true"/> の場合、解析時に到達した最大バイトオフセットを返します。</param>
+    /// <param name="furthestOffset">解析時に到達した最大バイトオフセット。</param>
+    /// <returns>解析された規則に一致した場合は一致結果、引数に NUL が含まれるか解析に失敗した場合は <see langword="null"/>。</returns>
     private static AbnfByteMatch? ParseCore(string ruleString, string ruleName, IEnumerable<string> args, bool track, out int furthestOffset)
     {
-        // 引数内の NUL は、連結後には引数の区切りと区別できない。
         furthestOffset = 0;
         var arguments = args as string[] ?? args.ToArray();
-        foreach (var arg in arguments)
-        {
+
+        // 引数に NUL が含まれる場合は、解析前に拒否する。
+        foreach (var arg in arguments) {
             int nul = arg.IndexOf('\0');
-            if (nul >= 0)
-            {
+            if (nul >= 0) {
                 furthestOffset += Encoding.UTF8.GetByteCount(arg.Substring(0, nul));
                 return null;
             }
 
             furthestOffset += Encoding.UTF8.GetByteCount(arg) + 1;
         }
+
         // ABNF 文法を解析して規則の一覧を取得します。
         var rules = AbnfParser.Parse(ruleString);
 
@@ -54,33 +65,43 @@ public sealed class AbnfCommandParser
             : parser.Parse(ruleName, input);
     }
 
+    /// <summary>
+    /// 引数配列内の停止位置を、引数番号、文字位置、または入力末尾として表す文字列を取得します。
+    /// </summary>
+    /// <param name="args">検索対象の引数配列。</param>
+    /// <param name="offset">入力全体の先頭からの停止位置を示すバイト数。</param>
+    /// <returns>停止位置を表す文字列。</returns>
     private static string DescribePosition(string[] args, int offset)
     {
         for (int i = 0; i < args.Length; i++) {
             int column = 1;
             string arg = args[i];
-            for (int index = 0; index < arg.Length; column++)
-            {
+
+            // 引数を UTF-8 バイト列として解釈し、停止位置までの文字数を数えます。
+            for (int index = 0; index < arg.Length; column++) {
                 int length = char.IsSurrogatePair(arg, index) ? 2 : 1;
                 int bytes = length == 2 ? 4 : arg[index] <= 0x7F ? 1 : arg[index] <= 0x7FF ? 2 : 3;
-                if (offset < bytes)
-                {
+
+                // 停止位置がこの文字のバイト範囲内にある場合は、停止位置を表す文字列を返します。
+                if (offset < bytes) {
                     string value = char.IsControl(arg[index])
                         ? $"U+{(int)arg[index]:X4}"
                         : arg.Substring(index, length);
-                    return $"第{i + 1}引数の{column}文字目「{value}」で停止しました。";
+                    return ExceptionMessages.Format("CommandArgumentPosition", i + 1, column, value);
                 }
 
                 offset -= bytes;
                 index += length;
             }
+
+            // 停止位置がこの引数の末尾にある場合は、停止位置を表す文字列を返します。
             if (offset == 0) {
-                return $"第{i + 1}引数の末尾で停止しました（{column - 1}文字一致）。";
+                return ExceptionMessages.Format("CommandArgumentEnd", i + 1, column - 1);
             }
 
             offset--; // 引数を区切る NUL
         }
 
-        return "入力の末尾で停止しました。";
+        return ExceptionMessages.Get("CommandInputEnd");
     }
 }

@@ -5,26 +5,35 @@ public sealed partial class AbnfByteParser
     private sealed partial class MatchSession
     {
         /// <summary>指定された反復回数の範囲を満たす一致候補を返します。</summary>
+        /// <param name="repetition">反復する要素と反復回数の下限・上限。</param>
+        /// <param name="offset">反復を開始するバイト位置。</param>
+        /// <param name="caller">参照先の候補が増えたときに再評価する規則の状態。</param>
+        /// <returns>反復回数の条件を満たす終了位置と子規則の一致結果。</returns>
         private IEnumerable<Path> MatchRepetition(AbnfRepetition repetition, int offset, RuleState caller)
         {
+            // 参照先の更新を追跡できる場合は、前回の探索結果を再利用します。
             if (GetIncrementalRepetition(repetition, caller) is { } rule)
                 return MatchUnboundedReferenceRepetition(rule, offset, caller, alternative: null);
 
+            // 評価中に候補が変わらず、0 回以上で上限がなければ、到達した位置だけで重複を判定できます。
             var stable = HasStableMatchesDuringEvaluation(repetition.Element, caller.Rule);
             if (stable && repetition.Minimum.IsZero && repetition.Maximum is null)
                 return MatchUnboundedRepetition(repetition.Element, offset, caller);
 
+            // 回数の制約がある場合や候補が変化する場合は、入力を進めた回数ごとに経路を調べます。
             return MatchBoundedOrDependentRepetition(repetition, offset, caller, stable);
         }
 
         /// <summary>無制限の反復について、参照先の更新を追跡して既存の経路を再利用できる形か調べます。</summary>
         private RepeatedExpression? GetIncrementalRepetition(AbnfRepetition repetition, RuleState caller)
         {
+            // 上限があると、同じ位置に到達しても残りの反復回数が異なるため、差分照合の対象から外します。
             if (repetition.Maximum is not null)
                 return null;
 
             var element = UnwrapGroup(repetition.Element);
             if (element is AbnfReference reference && GetRepeatedRule(reference, caller) is { } rule) {
+                // 下限が 0 回なら、入力を消費しない開始位置も最初の候補として返せます。
                 if (repetition.Minimum.IsZero)
                     return new RepeatedExpression(rule, []);
 
@@ -40,9 +49,11 @@ public sealed partial class AbnfByteParser
                 return null;
             }
 
+            // ここから先の複合式では、0 回から始められる反復だけを扱います。
             if (!repetition.Minimum.IsZero)
                 return null;
 
+            // 先頭だけが規則参照なら、その規則の候補を後続の終端式で延ばします。
             if (element is AbnfConcatenation { Elements.Count: > 0 } concatenation
                 && UnwrapGroup(concatenation.Elements[0]) is AbnfReference leadingReference
                 && GetRepeatedRule(leadingReference, caller) is { } leadingRule
@@ -50,6 +61,7 @@ public sealed partial class AbnfByteParser
                 return new RepeatedExpression(leadingRule, concatenation.Elements);
             }
 
+            // その他の式は、追跡可能な参照を含み、追跡できない部分がない場合に限って採用します。
             return CountTrackableReferences(element, caller) > 0 ? new RepeatedExpression(null, [], element) : null;
         }
 
@@ -71,6 +83,7 @@ public sealed partial class AbnfByteParser
             if (expression is AbnfOption option)
                 return CountTrackableReferences(option.Expression, caller);
 
+            // 選択と連結では、各部分に含まれる規則参照の数を合計します。
             var elements = expression switch
             {
                 AbnfAlternation alternation => alternation.Alternatives,
@@ -83,6 +96,7 @@ public sealed partial class AbnfByteParser
             var count = 0;
             foreach (var part in elements) {
                 var references = CountTrackableReferences(part, caller);
+                // 一つでも追跡できない部分があれば、式全体を差分照合の対象から外します。
                 if (references < 0)
                     return -1;
                 count += references;
@@ -106,6 +120,7 @@ public sealed partial class AbnfByteParser
         {
             var repetitions = caller.ReferencedRepetitions ??= [];
             var key = (repeated, offset, alternative);
+            // 初回だけ探索状態を作り、再評価では同じキーの経路と変更位置を引き継ぎます。
             if (!repetitions.TryGetValue(key, out var repetition)) {
                 repetition = new ReferencedRepetition(offset);
                 repetitions.Add(key, repetition);
@@ -115,6 +130,10 @@ public sealed partial class AbnfByteParser
         }
 
         /// <summary>参照先が変化した最初の位置から幅優先探索をやり直します。</summary>
+        /// <param name="repeated">差分照合の対象となる反復要素。</param>
+        /// <param name="caller">反復を含む規則の照合状態。</param>
+        /// <param name="repetition">前回の探索で見つかった経路と再開位置。</param>
+        /// <param name="includeKnown">変更位置より前に確定した候補も返すかどうか。</param>
         private IEnumerable<Path> ExpandReferencedRepetition(
             RepeatedExpression repeated, RuleState caller, ReferencedRepetition repetition, bool includeKnown)
         {
@@ -126,12 +145,14 @@ public sealed partial class AbnfByteParser
                     yield return steps[index].Path;
             }
 
+            // 変更の影響を受ける経路を取り除き、展開中に末尾へ追加された候補も順に処理します。
             RewindReferencedRepetition(repetition);
             for (var index = firstChanged; index < steps.Count; index++) {
                 ExpandRepetitionStep(repeated, caller, repetition, index);
                 if (index >= repeated.FirstResultIndex)
                     yield return steps[index].Path;
             }
+            // すべての候補を展開したので、次の更新通知までは再開位置を末尾に置きます。
             repetition.FirstChanged = steps.Count;
         }
 
@@ -150,6 +171,7 @@ public sealed partial class AbnfByteParser
         {
             var steps = repetition.Steps;
             var firstChanged = repetition.FirstChanged;
+            // 未処理の変更がなければ、保存した経路をそのまま使います。
             if (firstChanged == steps.Count)
                 return;
 
@@ -170,12 +192,14 @@ public sealed partial class AbnfByteParser
             var target = step.Target;
             IEnumerable<Path> candidates;
             if (repeated.Rule is { } rule) {
+                // この位置で初めて参照先を取得したときに、候補の追加を通知する処理も登録します。
                 if (target is null) {
                     target = GetState(rule, path.End);
                     var offset = path.End;
                     ObserveMatches(target, caller, repetition, () => MarkRepetitionStepChanged(repetition, index, offset));
                 }
 
+                // 現在の候補数を上限にして参照先を読み、連結の場合は 2 番目の要素から照合を続けます。
                 candidates = ReadMatches(target, target.MatchEnds.Count);
                 if (repeated.Elements is { Count: > 1 } elements)
                     candidates = MatchConcatenation(elements, candidates, caller, firstElement: 1);
@@ -189,6 +213,7 @@ public sealed partial class AbnfByteParser
                 candidates = Match(repeated.Expression!, offset, caller, observe);
             }
 
+            // 初めて到達した終了位置だけを追加し、同じ位置に戻る空一致で探索が続くのを防ぎます。
             foreach (var next in candidates) {
                 if (repetition.Seen.Add(next.End)) {
                     var children = ChildSequence.Concat(path.Children, next.Children);
@@ -196,6 +221,7 @@ public sealed partial class AbnfByteParser
                 }
             }
 
+            // 巻き戻すときに残す経路を判別できるよう、この位置の展開直後の候補数を記録します。
             steps[index] = new RepetitionStep(path, target, steps.Count);
         }
 
@@ -230,6 +256,7 @@ public sealed partial class AbnfByteParser
             pending.Enqueue(new Path(offset, null));
             while (pending.Count > 0) {
                 var path = pending.Dequeue();
+                // 現在の終了位置からもう 1 回照合し、未訪問の終了位置をキューの末尾に追加します。
                 foreach (var next in Match(element, path.End, caller)) {
                     if (seen.Add(next.End))
                         pending.Enqueue(new Path(next.End, ChildSequence.Concat(path.Children, next.Children)));
@@ -240,9 +267,16 @@ public sealed partial class AbnfByteParser
         }
 
         /// <summary>入力位置と空一致の可否を、入力を進めた反復回数ごとに追跡します。</summary>
+        /// <param name="repetition">照合する反復式。</param>
+        /// <param name="offset">反復を開始するバイト位置。</param>
+        /// <param name="caller">反復を含む規則の照合状態。</param>
+        /// <param name="stable">評価中に同じ入力位置で得た候補を再利用できるかどうか。</param>
+        /// <param name="maximumElementWidth">1 回で消費できる最大バイト数。0 の場合は幅による絞り込みを行いません。</param>
+        /// <param name="requiredEnd">到達を要求する終了位置。指定時はこの位置を超える経路を除外します。</param>
         private IEnumerable<Path> MatchBoundedOrDependentRepetition(
             AbnfRepetition repetition, int offset, RuleState caller, bool stable, int maximumElementWidth = 0, int? requiredEnd = null)
         {
+            // 開始位置に 0 回の経路を置き、空一致で下限を補えるかどうかを経路ごとに保持します。
             List<(Path Path, bool CanPad)> paths = [(new Path(offset, null), false)];
             List<(Path Path, bool CanPad)> nextPaths = [];
             var seen = new HashSet<(int End, bool CanPad)>();
@@ -254,6 +288,7 @@ public sealed partial class AbnfByteParser
                 ? new Dictionary<int, (Path[] Paths, bool CanPad)>() : null;
             // count は入力位置が進んだ反復だけを数える。空一致で下限を補えるかは経路ごとに記録する。
             for (var count = 0; paths.Count > 0; count++) {
+                // 次の回数に進む候補と重複判定用の集合を空にし、さらに 1 回照合できるか確認します。
                 nextPaths.Clear();
                 seen.Clear();
                 var canConsume = repetition.Maximum is null || count < repetition.Maximum;
@@ -267,10 +302,12 @@ public sealed partial class AbnfByteParser
                     Path[] matches = [];
                     var allowsPadding = canPad;
                     if (canConsume) {
+                        // この位置の照合結果を再利用できなければ、反復要素の候補を列挙して保存します。
                         if (cachedMatches is null || !cachedMatches.TryGetValue(path.End, out var cached)) {
                             var candidates = Match(repetition.Element, path.End, caller);
                             matches = candidates as Path[] ?? candidates.ToArray();
                             var hasEmptyMatch = false;
+                            // 入力を消費しない候補が一つでもあれば、この位置で不足分の回数を補えます。
                             foreach (var next in matches) {
                                 if (next.End == path.End) {
                                     hasEmptyMatch = true;
@@ -285,6 +322,7 @@ public sealed partial class AbnfByteParser
                         matches = cached.Paths;
                         allowsPadding |= cached.CanPad;
                     }
+                    // 下限を満たすか、空一致で補える場合は、空一致の子を追加せずに現在の経路を返します。
                     if (count >= repetition.Minimum || allowsPadding) {
                         satisfiedEnds?.Add(path.End);
                         yield return path;
@@ -300,25 +338,39 @@ public sealed partial class AbnfByteParser
                         }
                     }
                 }
+// 次の回数の経路を処理対象に切り替え、使い終えたリストは次の周回で再利用します。
 
                 (paths, nextPaths) = (nextPaths, paths);
             }
         }
 
+        /// <summary>差分照合に使う反復要素と、結果として返す候補の開始位置を表します。</summary>
+        /// <param name="Rule">直接参照する規則または連結の先頭規則。式全体を照合する場合は null。</param>
+        /// <param name="Elements">先頭の規則参照を含む連結要素。連結でない場合は空の一覧。</param>
+        /// <param name="Expression">参照先を個別に追跡しながら照合する複合式。</param>
+        /// <param name="FirstResultIndex">反復の下限を満たす最初の候補のインデックス。</param>
         private readonly record struct RepeatedExpression(
             Rule? Rule, IReadOnlyList<AbnfExpression> Elements, AbnfExpression? Expression = null, int FirstResultIndex = 0);
 
         /// <summary>反復の候補と、その位置を最後に展開した時点の探索範囲を保持します。</summary>
+        /// <param name="Path">この位置に到達した経路。</param>
+        /// <param name="Target">この位置から直接参照する規則の状態。</param>
+        /// <param name="DiscoveredCount">この位置を展開し終えた時点で発見済みの経路数。</param>
         private readonly record struct RepetitionStep(
             Path Path, RuleState? Target = null, int DiscoveredCount = 0);
 
         /// <summary>規則を参照する式を同じ開始位置から反復したときの探索順と到達済みの位置です。</summary>
         private sealed class ReferencedRepetition(int offset)
         {
+            /// <summary>0 回の経路を先頭に、発見順に並べた探索経路です。</summary>
             public List<RepetitionStep> Steps { get; } = [new RepetitionStep(new Path(offset, null))];
+            /// <summary>同じ終了位置の経路を重複して追加しないための集合です。</summary>
             public HashSet<int> Seen { get; } = [offset];
+            /// <summary>再展開が必要な最初の経路のインデックスです。変更がない場合は経路数と同じです。</summary>
             public int FirstChanged { get; set; }
+            /// <summary>反復に続く後続式の照合状態を保持します。</summary>
             public RepetitionSuffixes? Suffixes { get; set; }
+            /// <summary>反復後の連結を段階ごとに再評価するための状態を保持します。</summary>
             public ConcatenationStage[]? SuffixChain { get; set; }
         }
     }

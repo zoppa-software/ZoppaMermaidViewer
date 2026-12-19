@@ -4,16 +4,25 @@ public sealed partial class AbnfByteParser
 {
     private sealed partial class MatchSession
     {
-        /// <summary>再帰や反復を含む選択肢では、新しい候補を差分で照合します。</summary>
+        /// <summary>
+        /// 規則の選択肢を照合し、再帰や反復で前回の結果を再利用できる場合は、新しい候補だけを処理します。
+        /// </summary>
+        /// <param name="expression">評価する規則の右辺またはその選択肢。</param>
+        /// <param name="state">評価中の規則と開始位置に対応する照合状態。</param>
+        /// <returns>各経路の終了位置と、照合順に並んだ子規則の一致結果。</returns>
         private IEnumerable<Path> MatchRuleAlternative(AbnfExpression expression, RuleState state)
         {
-            if (expression is AbnfAlternation alternation)
+            // 選択式は各選択肢を定義順に評価し、得られた経路を順に返します。
+            if (expression is AbnfAlternation alternation) {
                 return alternation.Alternatives.SelectMany(part => MatchRuleAlternative(part, state));
+            }
 
+            // 2 要素の連結が自己参照で始まる場合は、後続要素の種類に応じて左再帰の候補を延ばします。
             if (expression is AbnfConcatenation { Elements.Count: 2 } concatenation
                 && concatenation.Elements[0] is AbnfReference reference
                 && _rules.TryGetValue(reference.Name, out var referencedRule)
                 && ReferenceEquals(referencedRule, state.Rule)) {
+                // 後続が別の規則への参照なら、先頭候補ごとに後続規則の一致を追跡します。
                 var suffix = concatenation.Elements[1];
                 if (suffix is AbnfReference suffixReference
                     && _rules.TryGetValue(suffixReference.Name, out var suffixRule)
@@ -21,6 +30,7 @@ public sealed partial class AbnfByteParser
                     return MatchLeftRecursiveReference(state, suffixRule);
                 }
 
+                // 後続が終端式だけなら、自分自身を再評価の対象にし、前回以降に増えた先頭候補だけを延ばします。
                 if (IsTerminalExpression(suffix)) {
                     state.Dependents.Add(state);
                     var cursors = state.LeftRecursionCursors ??= [];
@@ -31,6 +41,7 @@ public sealed partial class AbnfByteParser
                 }
             }
 
+            // 終端式の直後に自己参照が続く場合は、右再帰の参照先に追加された候補を調べます。
             if (expression is AbnfConcatenation { Elements.Count: 2 } rightRecursive
                 && UnwrapGroup(rightRecursive.Elements[0]) is (AbnfLiteral or AbnfNumeric)
                 && UnwrapGroup(rightRecursive.Elements[1]) is AbnfReference self
@@ -39,11 +50,13 @@ public sealed partial class AbnfByteParser
                 return MatchRightRecursiveReference(rightRecursive, state);
             }
 
+            // 別の規則への参照だけで構成される場合は、参照先の未処理の候補を返します。
             if (UnwrapGroup(expression) is AbnfReference alias
                 && _rules.TryGetValue(alias.Name, out var aliasRule) && !ReferenceEquals(aliasRule, state.Rule)) {
                 return MatchNewReferencePaths(expression, aliasRule, state);
             }
 
+            // 先頭の規則参照に終端式だけが続く場合は、新しい先頭候補から後続の照合を始めます。
             if (UnwrapGroup(expression) is AbnfConcatenation leading
                 && leading.Elements.Count >= 2
                 && UnwrapGroup(leading.Elements[0]) is AbnfReference leadingReference
@@ -54,11 +67,13 @@ public sealed partial class AbnfByteParser
                 return MatchConcatenation(leading.Elements, paths, state, firstElement: 1);
             }
 
+            // 反復だけの選択肢では、参照先の更新によって変化した経路を再評価します。
             if (UnwrapGroup(expression) is AbnfRepetition repetition
                 && GetIncrementalRepetition(repetition, state) is { } repeatedRule) {
                 return MatchUnboundedReferenceRepetition(repeatedRule, state.Offset, state, expression);
             }
 
+            // 連結の先頭が差分照合できる反復なら、後続要素に応じて再利用する候補を決めます。
             if (UnwrapGroup(expression) is AbnfConcatenation sequence
                 && sequence.Elements.Count > 0
                 && UnwrapGroup(sequence.Elements[0]) is AbnfRepetition first
@@ -66,9 +81,11 @@ public sealed partial class AbnfByteParser
                 // 先頭の反復だけで、同じ無制限反復を続けた場合の到達位置をすべて探索できます。
                 var firstSuffix = 1;
                 while (first.Minimum.IsZero && firstSuffix < sequence.Elements.Count
-                    && Equals(first, UnwrapGroup(sequence.Elements[firstSuffix])))
+                    && Equals(first, UnwrapGroup(sequence.Elements[firstSuffix]))) {
                     firstSuffix++;
+                }
 
+                // 反復の直後が規則参照で、残りが終端式だけなら、反復と参照先の両方の更新を追跡します。
                 if (firstSuffix < sequence.Elements.Count
                     && UnwrapGroup(sequence.Elements[firstSuffix]) is AbnfReference following
                     && _rules.TryGetValue(following.Name, out var followingRule)
@@ -87,6 +104,7 @@ public sealed partial class AbnfByteParser
                         : MatchConcatenation(sequence.Elements, paths, state, firstElement: firstSuffix);
                 }
 
+                // 後続の全要素を個別に追跡できる場合は、各段の出力を保存して変更箇所から照合し直します。
                 if (sequence.Elements.Skip(firstSuffix).All(part =>
                     UnwrapGroup(part) is AbnfReference reference && _rules.ContainsKey(reference.Name)
                     || IsTerminalExpression(part) || GetFixedRepeatedRule(part, state) is not null)) {
@@ -101,9 +119,14 @@ public sealed partial class AbnfByteParser
         private IEnumerable<Path> MatchNewReferencePaths(AbnfExpression expression, Rule rule, RuleState state)
         {
             var cursors = state.ReferenceCursors ??= [];
+            
             var target = GetState(rule, state.Offset);
             target.Dependents.Add(state);
+            
+            // 前回読み取った件数を、今回読み始めるインデックスにします。初回は 0 です。
             cursors.TryGetValue(expression, out var start);
+
+            // 現在の候補数を上限として保存し、今回の列挙中に追加される候補は次回に回します。
             var end = target.MatchEnds.Count;
             cursors[expression] = end;
             return ReadMatches(target, end, start);
@@ -122,8 +145,10 @@ public sealed partial class AbnfByteParser
                 .Select(index => new ConcatenationStage(UnwrapGroup(sequence.Elements[index]))).ToArray();
             var skip = repeated.FirstResultIndex;
             var inputCount = Math.Max(0, steps.Count - skip);
+            
             firstChanged = Math.Max(0, firstChanged - skip);
             Func<int, Path> readPath = index => steps[index + skip].Path;
+            // 各段で固定幅の反復とそれ以外の要素を区別し、再計算が必要な出力の先頭を求めます。
             foreach (var stage in stages) {
                 firstChanged = GetFixedRepeatedRule(stage.Element, caller) is { } repeatedRule
                     ? AdvanceFixedRepetitionStage(stage, repeatedRule, caller, inputCount, firstChanged, readPath)
@@ -141,13 +166,17 @@ public sealed partial class AbnfByteParser
             ConcatenationStage stage, RuleState caller, int inputCount, int firstChanged, Func<int, Path> readPath)
         {
             var start = Math.Min(firstChanged, stage.FirstChanged);
+            
             // OutputCounts には、各入力候補まで処理した時点の累計出力数が入ります。
             var retainedCount = start == 0 ? 0 : stage.OutputCounts[start - 1];
-            for (var index = retainedCount; index < stage.Paths.Count; index++)
+            for (var index = retainedCount; index < stage.Paths.Count; index++) {
                 stage.Seen.Remove(stage.Paths[index].End);
+            }
+            // 変更の影響を受ける出力経路と、対応する入力ごとの累計件数を取り除きます。
             stage.Paths.RemoveRange(retainedCount, stage.Paths.Count - retainedCount);
             stage.OutputCounts.RemoveRange(start, stage.OutputCounts.Count - start);
 
+            // 変更された最初の入力候補から順に、この段の要素を照合して出力を作り直します。
             for (var index = start; index < inputCount; index++) {
                 var path = readPath(index);
                 var candidates = MatchConcatenationElement(stage, caller, path.End, index);
@@ -158,6 +187,7 @@ public sealed partial class AbnfByteParser
                 stage.OutputCounts.Add(stage.Paths.Count);
             }
 
+            // 全入力を処理済みにし、次の段には再利用した出力数を最初の変更位置として返します。
             stage.FirstChanged = inputCount;
             return retainedCount;
         }
@@ -175,21 +205,25 @@ public sealed partial class AbnfByteParser
         {
             var start = Math.Min(firstChanged, stage.FirstChanged);
             var owners = stage.RepetitionOwners ??= [];
+            
             // 入力の経路に変化がなければ、規則の一致が増えた位置までの経路を残せます。
             var resume = stage.FirstChanged < firstChanged && stage.ChangedOutput < stage.Paths.Count;
             var retainedCount = resume ? stage.ChangedOutput + 1 : start == 0 ? 0 : stage.OutputCounts[start - 1];
-            for (var index = retainedCount; index < stage.Paths.Count; index++)
+            for (var index = retainedCount; index < stage.Paths.Count; index++) {
                 stage.Seen.Remove(stage.Paths[index].End);
+            }
             stage.Paths.RemoveRange(retainedCount, stage.Paths.Count - retainedCount);
             owners.RemoveRange(retainedCount, owners.Count - retainedCount);
             stage.OutputCounts.RemoveRange(start, stage.OutputCounts.Count - start);
 
+            // 参照先だけが更新された場合は、残した最後の出力から同じ入力候補の反復を再開します。
             if (resume) {
                 ExpandFixedRepetitionStage(stage, rule, caller, start, retainedCount - 1);
                 stage.OutputCounts.Add(stage.Paths.Count);
                 start++;
             }
 
+            // 残りの入力候補は、未訪問の終了位置から順に反復を展開します。
             for (var index = start; index < inputCount; index++) {
                 var path = readPath(index);
                 if (stage.Seen.Add(path.End)) {
@@ -214,13 +248,18 @@ public sealed partial class AbnfByteParser
                 var path = stage.Paths[outputIndex];
                 var target = GetState(rule, path.End);
                 var index = outputIndex;
-                ObserveMatches(target, caller, stage, () => stage.MarkRepetitionChanged(inputIndex, index, target.Offset));
-                if (target.MatchEnds.Count == 0)
-                    return;
 
-                var end = target.MatchEnds[0];
-                if (!stage.Seen.Add(end))
+                // 参照先の更新通知を登録し、まだ一致がなければ通知を受けるまでこの経路の展開を止めます。
+                ObserveMatches(target, caller, stage, () => stage.MarkRepetitionChanged(inputIndex, index, target.Offset));
+                if (target.MatchEnds.Count == 0) {
                     return;
+                }
+
+                // 固定幅の規則では終了位置が一つに決まるため、最初の一致を使い、到達済みなら展開を止めます。
+                var end = target.MatchEnds[0];
+                if (!stage.Seen.Add(end)) {
+                    return;
+                }
 
                 outputIndex = stage.Paths.Count;
                 stage.Paths.Add(new Path(end, ChildSequence.Concat(path.Children, new ChildSequence(target.Matches[end]))));
@@ -232,11 +271,15 @@ public sealed partial class AbnfByteParser
         private IEnumerable<Path> MatchConcatenationElement(
             ConcatenationStage stage, RuleState caller, int offset, int index)
         {
-            if (stage.Element is not AbnfReference reference)
+            // 規則参照以外の要素は、式の種類に応じて通常の照合を行います。
+            if (stage.Element is not AbnfReference reference) {
                 return Match(stage.Element, offset, caller);
+            }
 
+            // 参照先の候補が増えたら、影響を受ける最も早い入力候補からこの段を再評価します。
             var target = GetState(_rules[reference.Name], offset);
             ObserveMatches(target, caller, stage, () => stage.FirstChanged = Math.Min(stage.FirstChanged, index));
+            
             return ReadMatches(target, target.MatchEnds.Count);
         }
 
@@ -247,14 +290,21 @@ public sealed partial class AbnfByteParser
             var cursors = state.RightRecursionCursors ??= [];
             if (!cursors.TryGetValue(sequence, out var cursor)) {
                 var element = UnwrapGroup(sequence.Elements[0]);
+
+                // 初回は自己参照の手前にある文字列または数値式を照合します。
                 var prefix = element is AbnfLiteral literal
                     ? MatchLiteral(literal, state.Offset)
                     : MatchNumeric((AbnfNumeric)element, state.Offset);
-                if (prefix.Length == 0)
+                if (prefix.Length == 0) {
                     return [];
-                if (prefix[0].End == state.Offset)
-                    return MatchConcatenation(sequence.Elements, prefix, state, firstElement: 1);
+                }
 
+                // 先頭の終端式が入力を消費しない場合は、同じ位置での自己参照を通常の連結として扱います。
+                if (prefix[0].End == state.Offset) {
+                    return MatchConcatenation(sequence.Elements, prefix, state, firstElement: 1);
+                }
+
+                // 入力を消費した直後の位置で同じ規則を参照し、次の評価に備えて参照先と読み取り件数を保存します。
                 var target = GetState(state.Rule, prefix[0].End);
                 target.Dependents.Add(state);
                 cursor = (target, 0);
@@ -273,12 +323,16 @@ public sealed partial class AbnfByteParser
             var repetition = GetReferencedRepetition(repeatedRule, caller.Offset, caller, sequence);
             var index = repetition.FirstChanged;
             var steps = repetition.Steps;
+            
             // 通常の連結と同じ順序で、反復を展開してから後続規則の評価を予約します。
             AdvanceReferencedRepetition(repeatedRule, caller, repetition);
 
+            // 反復の下限を満たす候補のうち、再評価が必要な位置から後続規則の照合を準備します。
             var suffixes = repetition.Suffixes ??= new RepetitionSuffixes();
             for (index = Math.Max(index, repeatedRule.FirstResultIndex); index < steps.Count; index++) {
                 var offset = steps[index].Path.End;
+                
+                // 初めて到達した位置でだけ後続規則の状態を取得し、一致が増えたときの通知を登録します。
                 if (!suffixes.ByOffset.TryGetValue(offset, out var suffix)) {
                     var target = GetState(suffixRule, offset);
                     suffix = new RepetitionSuffix(target);
@@ -286,22 +340,31 @@ public sealed partial class AbnfByteParser
                     ObserveMatches(target, caller, suffixes, () => suffixes.Changed.Add(suffix));
                 }
 
+                // 再探索後の候補順に合わせてインデックスを更新し、未結合の一致があれば処理対象に加えます。
                 suffix.PrefixIndex = index;
-                if (suffix.MatchCount < suffix.Target.MatchEnds.Count)
+                if (suffix.MatchCount < suffix.Target.MatchEnds.Count) {
                     suffixes.Changed.Add(suffix);
+                }
             }
 
-            if (suffixes.Changed.Count == 0)
+            // 後続規則に新しく結合できる一致がなければ、今回は経路を返しません。
+            if (suffixes.Changed.Count == 0) {
                 return [];
+            }
 
             List<Path> paths = [];
+            
             // 複数の経路が同じ終了位置に届く場合に備え、反復の探索順で結合します。
             foreach (var suffix in suffixes.Changed.OrderBy(suffix => suffix.PrefixIndex)) {
                 var target = suffix.Target;
-                var prefixIndex = suffix.PrefixIndex;
-                if (prefixIndex >= steps.Count || steps[prefixIndex].Path.End != target.Offset)
-                    continue;
 
+                // 反復の再探索で候補が消えた場合や、同じ番号の候補の終了位置が変わった場合は通知を無視します。
+                var prefixIndex = suffix.PrefixIndex;
+                if (prefixIndex >= steps.Count || steps[prefixIndex].Path.End != target.Offset) {
+                    continue;
+                }
+
+                // 反復の経路に、前回の結合後に追加された後続規則の一致だけをつなぎます。
                 var prefix = steps[prefixIndex].Path;
                 var count = target.MatchEnds.Count;
                 for (var matchIndex = suffix.MatchCount; matchIndex < count; matchIndex++) {
@@ -318,6 +381,8 @@ public sealed partial class AbnfByteParser
         private IEnumerable<Path> MatchLeftRecursiveReference(RuleState state, Rule suffixRule)
         {
             state.Dependents.Add(state);
+
+            // 後続規則ごとに、先頭候補と結合済み件数を管理する状態を取得します。
             var suffixes = state.LeftRecursiveSuffixes ??= [];
             if (!suffixes.TryGetValue(suffixRule, out var suffixesForRule)) {
                 suffixesForRule = new LeftRecursiveSuffixes();
@@ -327,12 +392,18 @@ public sealed partial class AbnfByteParser
             var prefixes = suffixesForRule.Prefixes;
             var changed = suffixesForRule.Changed;
             for (var index = prefixes.Count; index < state.MatchEnds.Count; index++) {
+                // 新しい先頭候補の終了位置を、後続規則の照合開始位置にします。
                 var suffix = GetState(suffixRule, state.MatchEnds[index]);
                 var prefixIndex = index;
+                
+                // 後続規則の一致が増えたときに、対応する先頭候補の番号を記録します。
                 ObserveMatches(suffix, state, suffixesForRule, () => changed.Add(prefixIndex));
+                
+                // 結合済み件数を 0 で初期化し、既に一致があれば今回の結合対象に加えます。
                 prefixes.Add((suffix, 0));
-                if (suffix.MatchEnds.Count > 0)
+                if (suffix.MatchEnds.Count > 0) {
                     changed.Add(index);
+                }
             }
 
             List<Path> paths = [];
@@ -342,6 +413,7 @@ public sealed partial class AbnfByteParser
                 var (target, matchedCount) = prefixes[index];
                 var count = target.MatchEnds.Count;
                 var prefix = new ChildSequence(state.Matches[prefixEnd]);
+                // この先頭候補とまだ結合していない後続の一致を、追加された順に連結します。
                 for (var matchIndex = matchedCount; matchIndex < count; matchIndex++) {
                     var end = target.MatchEnds[matchIndex];
                     paths.Add(new Path(end, ChildSequence.Concat(prefix, new ChildSequence(target.Matches[end]))));
@@ -351,6 +423,7 @@ public sealed partial class AbnfByteParser
             }
 
             changed.Clear();
+
             // 連結の照合と同じように、後続規則の評価を予約してから候補を返します。
             return paths;
         }
@@ -362,8 +435,9 @@ public sealed partial class AbnfByteParser
             // 評価中に得られた候補は、次回の評価で延長します。
             for (var index = start; index < end; index++) {
                 var prefixEnd = state.MatchEnds[index];
-                foreach (var next in Match(suffix, prefixEnd, state))
+                foreach (var next in Match(suffix, prefixEnd, state)) {
                     yield return new Path(next.End, new ChildSequence(state.Matches[prefixEnd]));
+                }
             }
         }
 
@@ -380,20 +454,23 @@ public sealed partial class AbnfByteParser
             List<Path> paths = initialPaths as List<Path> ?? initialPaths.ToList();
             List<Path> nextPaths = [];
             var seenEnds = new HashSet<int>();
-            // 同じ位置で終わる経路は次の要素を同じ位置から照合するため、最初の経路を残す。
+            // 同じ終了位置からは次の要素を同じ条件で照合するため、最初に到達した経路を残します。
             for (var index = firstElement; index < elements.Count && paths.Count > 0; index++) {
                 nextPaths.Clear();
                 seenEnds.Clear();
                 if (UnwrapGroup(elements[index]) is AbnfRepetition { Minimum.IsZero: true, Maximum: null } repetition
                     && (IsTerminalExpression(repetition.Element)
                         || (paths.Count > 1 && HasStableMatchesDuringEvaluation(repetition.Element, caller.Rule)))) {
+                    // 0 回以上の反復で探索結果を共有できる場合は、複数の開始候補から同じ位置を重ねて探索しないようにします。
                     MatchRepetitionFromPaths(repetition.Element, paths, nextPaths, seenEnds, caller, observeReference);
                 }
                 else {
+                    // 各経路の終了位置から次の要素を照合し、新しい終了位置に到達した経路だけを残します。
                     foreach (var path in paths) {
                         foreach (var next in Match(elements[index], path.End, caller, observeReference)) {
-                            if (seenEnds.Add(next.End))
+                            if (seenEnds.Add(next.End)) { 
                                 nextPaths.Add(new Path(next.End, ChildSequence.Concat(path.Children, next.Children)));
+                            }
                         }
                     }
                 }
@@ -409,60 +486,104 @@ public sealed partial class AbnfByteParser
             List<Path> results, HashSet<int> seen, RuleState caller, Action<RuleState>? observeReference)
         {
             foreach (var path in paths) {
-                if (!seen.Add(path.End))
+                // 先行する経路から到達済みの開始位置は、再度展開する必要がありません。
+                if (!seen.Add(path.End)) {
                     continue;
+                }
 
                 // 先行経路が到達した位置から先は、その経路ですでに探索済みです。
                 var index = results.Count;
                 results.Add(path);
+                
+                // 結果の末尾に加えた経路も順に展開し、新しい終了位置が見つからなくなるまで反復します。
                 for (; index < results.Count; index++) {
                     var current = results[index];
                     foreach (var next in Match(element, current.End, caller, observeReference)) {
-                        if (seen.Add(next.End))
+                        if (seen.Add(next.End)) { 
                             results.Add(new Path(next.End, ChildSequence.Concat(current.Children, next.Children)));
+                        }
                     }
                 }
             }
         }
 
+        /// <summary>左再帰の先頭候補ごとに、後続規則の照合状態と結合の進み具合を管理します。</summary>
         private sealed class LeftRecursiveSuffixes
         {
+            /// <summary>先頭候補の追加順に、後続規則の状態と結合済みの一致件数を保持します。</summary>
             public List<(RuleState Target, int MatchCount)> Prefixes { get; } = [];
+            
+            /// <summary>未結合の一致がある先頭候補のインデックスを、昇順で取り出せるように保持します。</summary>
             public SortedSet<int> Changed { get; } = [];
         }
 
+        /// <summary>
+        /// 連結の一要素について、前回の出力と再評価を始める位置を保持します。
+        /// </summary>
+        /// <param name="element">この段で照合する連結要素。</param>
         private sealed class ConcatenationStage(AbnfExpression element)
         {
+            /// <summary>各入力候補の終了位置から照合する式です。</summary>
             public AbnfExpression Element { get; } = element;
+            
+            /// <summary>この段を通過した経路を、次の段に渡す順に保持します。</summary>
             public List<Path> Paths { get; } = [];
+            
+            /// <summary>同じ終了位置の経路を重複して出力しないための集合です。</summary>
             public HashSet<int> Seen { get; } = [];
+
+            /// <summary>各入力候補まで処理した時点の累計出力数です。再評価時に残す経路数を求めるために使います。</summary>
             public List<int> OutputCounts { get; } = [];
+
+            /// <summary>参照先の更新によって再評価が必要になった最初の入力候補のインデックスです。</summary>
             public int FirstChanged { get; set; }
+
+            /// <summary>固定幅の反復で、各出力経路の起点となった入力候補のインデックスを保持します。</summary>
             public List<int>? RepetitionOwners { get; set; }
+            
+            /// <summary>固定幅の反復を再開する最初の出力インデックスです。更新通知がない場合は int.MaxValue です。</summary>
             public int ChangedOutput { get; set; } = int.MaxValue;
 
             /// <summary>現在の経路に対応する通知から、再評価が必要な最初の入力位置と出力位置を記録します。</summary>
             public void MarkRepetitionChanged(int inputIndex, int outputIndex, int offset)
             {
+                // 再評価で出力が消えた場合や、終了位置または起点の入力候補が変わった場合は古い通知を無視します。
                 if (outputIndex >= Paths.Count || Paths[outputIndex].End != offset
-                    || RepetitionOwners![outputIndex] != inputIndex)
+                    || RepetitionOwners![outputIndex] != inputIndex) {
                     return;
+                }
 
+                // 複数の通知のうち、最も早い入力候補を再評価の起点にします。
                 FirstChanged = Math.Min(FirstChanged, inputIndex);
+                
+                // 反復を途中から再開できるよう、更新の影響を受ける最初の出力位置も記録します。
                 ChangedOutput = Math.Min(ChangedOutput, outputIndex);
             }
         }
 
+        /// <summary>反復の終了位置ごとに後続規則の状態を管理し、再結合が必要なものを記録します。</summary>
         private sealed class RepetitionSuffixes
         {
+            /// <summary>反復の終了位置をキーに、そこから照合する後続規則の情報を保持します。</summary>
             public Dictionary<int, RepetitionSuffix> ByOffset { get; } = [];
+            
+            /// <summary>参照先の更新などにより、未結合の一致を確認する必要がある後続規則の集合です。</summary>
             public HashSet<RepetitionSuffix> Changed { get; } = [];
         }
 
+        /// <summary>
+        /// 一つの反復経路に続く規則の照合状態と、結合済みの候補数を保持します。
+        /// </summary>
+        /// <param name="target">反復の終了位置から照合する後続規則の状態。</param>
         private sealed class RepetitionSuffix(RuleState target)
         {
+            /// <summary>後続規則の一致候補を取得する参照先です。</summary>
             public RuleState Target { get; } = target;
+
+            /// <summary>後続規則の開始位置に到達した反復経路のインデックスです。</summary>
             public int PrefixIndex { get; set; }
+            
+            /// <summary>対象の反復経路と既に結合した後続規則の一致件数です。</summary>
             public int MatchCount { get; set; }
         }
     }
