@@ -3,3 +3,8 @@
 .vs/
 *.user
 *.suo
+
+/AGENTS.md
+/MatchSession.html
+/TryMatchExactRoot.html
+/viewer-update.bundle
