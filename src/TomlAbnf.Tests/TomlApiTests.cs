@@ -9,6 +9,53 @@ public class TomlApiTests
 {
     private static TomlParser Parser => TomlParser.Default;
 
+    [Fact]
+    public void Comment_RejectsDelAndAcceptsAdjacentCharacters()
+    {
+        Assert.True(Parser.TryParseDocument("x=1 #\t~猫", out _));
+        const string input = "x=1 #\u007F";
+        Assert.Null(Parser.Parse(input));
+        Assert.False(Parser.TryParseDocument(input, out _, out var error));
+        Assert.Equal(TomlErrorKind.Syntax, error.Kind);
+        Assert.Equal(5, error.ByteOffset);
+    }
+
+    [Fact]
+    public void IsValidQuery_ChecksUnreachedSteps()
+    {
+        Assert.True(TomlDocument.IsValidQuery(""));
+        Assert.True(TomlDocument.IsValidQuery(">server>'a.b':0..2"));
+        Assert.True(TomlDocument.IsValidQuery("　猫"));
+        Assert.False(TomlDocument.IsValidQuery(null));
+        Assert.False(TomlDocument.IsValidQuery("a>"));
+        Assert.False(TomlDocument.IsValidQuery("missing>x:3..1"));
+        Assert.False(TomlDocument.IsValidQuery("missing>x:2147483648.."));
+        Assert.False(TomlDocument.IsValidQuery("missing>\"\\uD800\""));
+        Assert.False(TomlDocument.IsValidQuery("\uD800"));
+        Assert.Empty(Parser.ParseDocument("").FindByKey("missing>x:3..1"));
+    }
+
+    [Fact]
+    public void TypedSearch_UsesDefaultOnlyWhenMissing()
+    {
+        var doc = Parser.ParseDocument("server.port=80\nserver.other.port=81");
+        foreach (ITomlSearch source in new ITomlSearch[] { doc, doc.Values["server"], doc["server"] })
+        {
+            Assert.Equal(80L, source.Get<long>("port:..1"));
+            Assert.True(source.TryGet<long>("port:..1", out var port));
+            Assert.Equal(80L, port);
+            Assert.Equal(80L, source.GetOrDefault("port:..1", 443L));
+            Assert.Equal(443L, source.GetOrDefault("missing", 443L));
+            Assert.False(source.TryGet<long>("missing", out _));
+            Assert.False(source.TryGet<long>("port", out _));
+            Assert.False(source.TryGet<string>("port:..1", out _));
+            Assert.Throws<FormatException>(() => source.TryGet<long>("port>", out _));
+            Assert.Throws<InvalidOperationException>(() => source.Get<long>("missing"));
+            Assert.Throws<InvalidOperationException>(() => source.GetOrDefault("port", 443L));
+            Assert.Throws<InvalidCastException>(() => source.GetOrDefault("port:..1", "443"));
+        }
+    }
+
     [Theory]
     [InlineData("2025-02-29")]
     [InlineData("2024-04-31")]

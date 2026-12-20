@@ -27,7 +27,23 @@ public sealed partial class TomlDocument
     public ITomlNodeList FindByKey(string query)
         => _root.FindByKey(query);
 
-    internal static TomlNodeList Search(IReadOnlyList<TomlNode> roots, string query)
+    /// <summary>検索式の全段の構文、キー、範囲を検証します。空文字列は有効です。</summary>
+    public static bool IsValidQuery(string? query)
+    {
+        if (query is null) return false;
+        try
+        {
+            ValidateEncoding(query);
+            KeyQuery.Validate(query);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static void ValidateEncoding(string query)
     {
         if (query is null) throw new ArgumentNullException(nameof(query));
         try
@@ -38,6 +54,11 @@ public sealed partial class TomlDocument
         {
             throw new FormatException(BnfMessages.Get("InvalidQuerySyntax"), ex);
         }
+    }
+
+    internal static TomlNodeList Search(IReadOnlyList<TomlNode> roots, string query)
+    {
+        ValidateEncoding(query);
         var matches = KeyQuery.Find<TomlNode>(query, roots.Count == 0,
             direct => EnumerateRoots(roots, direct),
             node => Enumerate(node, true), node => node.Key!);

@@ -44,6 +44,20 @@ namespace Bnf
             _parser = new(() => new AbnfByteParser(AbnfParser.Parse(Grammar + "\r\n" + extraRules + "\r\n")));
         }
 
+        private string TrimQuery(string query) => _preserveUnicodeSpaces ? query.Trim(' ') : query.Trim();
+
+        internal void Validate(string query)
+        {
+            var text = TrimQuery(query);
+            if (text.Length == 0) return;
+
+            // 検索では到達しない段も含めて、範囲とキーのデコードを評価する。
+            foreach (var step in GetSteps(text))
+            {
+                _ = step.Value;
+            }
+        }
+
         internal List<T> Find<T>(string query, bool empty, Func<bool, IEnumerable<T>> roots,
             Func<T, IEnumerable<T>> children, Func<T, string> getName)
         {
@@ -52,7 +66,7 @@ namespace Bnf
                 throw new ArgumentNullException(nameof(query));
             }
 
-            var text = _preserveUnicodeSpaces ? query.Trim(' ') : query.Trim();
+            var text = TrimQuery(query);
             if (text.Length == 0)
             {
                 return empty ? new() : roots(false).ToList();

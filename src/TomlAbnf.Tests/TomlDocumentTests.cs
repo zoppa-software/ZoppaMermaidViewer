@@ -61,7 +61,7 @@ namespace TomlAbnf.Tests
         public void TypedValues_PreserveTypesAndSearchOrder()
         {
             var doc = Read("enabled=true\na.port=80\nb.port=443");
-            ITomlNode flag = doc.Values["enabled"];
+            TomlNode flag = doc.Values["enabled"];
             Assert.True(flag.TryGetValue<bool>(out var enabled));
             Assert.True(enabled);
             Assert.False(flag.TryGetValue<string>(out var text));

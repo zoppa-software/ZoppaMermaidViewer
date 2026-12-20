@@ -48,6 +48,19 @@ foreach (var name in document["products>name"].EnumerateValues<string>())
 
 ## 型を指定して値を読む
 
+文書・ノード・検索結果から 1 件の値を直接取得できます。次の例では冒頭の設定を使います。
+
+```csharp
+long portNumber = document.Get<long>(">server>port");
+long retries = document.GetOrDefault(">server>retries", 3L);
+if (document.TryGet<bool>(">server>tls>enabled", out var tlsEnabled))
+{
+    Console.WriteLine(tlsEnabled);
+}
+```
+
+`Get<T>` は 0 件または複数件で `InvalidOperationException`、型不一致で `InvalidCastException` を送出します。`TryGet<T>` はこれらの場合に `false` を返します。`GetOrDefault<T>` は 0 件のときだけ既定値を返します。検索式のエラーはどのメソッドでも `FormatException` として伝わります。
+
 検索結果の件数と、値の使い方に合わせてメソッドを選びます。型は TOML の値に対応する .NET 型を指定します。たとえば整数の `8080` は `long` で、`int` への暗黙変換は行いません。
 
 | 取得したい値 | メソッド | 条件を満たさない場合 |
@@ -58,7 +71,7 @@ foreach (var name in document["products>name"].EnumerateValues<string>())
 | 全件を順に処理 | `EnumerateValues<T>()` | 0 件は列挙なし、型不一致はその要素の列挙時に `InvalidCastException` |
 | 取得済みのノードの値 | `GetValue<T>()`、`TryGetValue<T>(out var value)` | 型不一致はそれぞれ `InvalidCastException`、`false` |
 
-検索結果の `Value` は 1 件でも `object[]` です。`GetValue<T>()` は呼び出し元の `Value` をそのままキャストします。単一ノードには `TryGetValue<T>()`、検索結果が 1 件かどうかも確認する場合には `TryGetSingleValue<T>()` を使います。互換性のために残した `ITomlNode` 用の拡張メソッドは、一覧に対して呼ぶと配列全体を対象にします。次の例では、先ほどの文書から同じポート番号を検索と直接参照で取得します。
+単一の `TomlNode` には `GetValue<T>()` または `TryGetValue<T>()` を使います。検索結果の `Value` は 1 件でも `object[]` です。1 件の値を取得するには `GetSingleValue<T>()` または `TryGetSingleValue<T>()`、全件を取得するには `GetValues<T>()` を使います。次の例では、先ほどの文書から同じポート番号を検索と直接参照で取得します。
 
 ```csharp
 ITomlNodeList ports = document[">server>port"];
@@ -129,6 +142,8 @@ if (!TomlParser.Default.TryParseDocument("a=1\na=2", out _, out var error))
 
 ## キーを検索する
 
+`TomlDocument.IsValidQuery(query)` は文書を読み込まずに検索式の全段を検証します。たとえば `missing>x:3..1` は範囲が逆なので `false` です。通常の検索は到達した段だけ範囲とエスケープを評価します。空文字列は有効で、`null` は無効です。
+
 文書、ノード、検索結果は共通の `ITomlSearch` を実装します。文字列の添字と `FindByKey(query)` はどちらも `ITomlNodeList` を返します。検索式の前後では半角スペースだけを取り除きます。全角空白はキーの一部です。大文字と小文字を区別し、配列内のテーブルを要素順にたどります。該当なしの場合は空の一覧です。
 
 一覧の `Key` は件数にかかわらず常に `null` です。個々のキーは `results[i].Key` で取得できます。
@@ -158,6 +173,8 @@ if (!TomlParser.Default.TryParseDocument("a=1\na=2", out _, out var error))
 | `document["title"].Value` で単一の文字列を取得 | `document["title"].GetSingleValue<string>()` |
 
 ## 構文の検査とエラー処理
+
+コメントに DEL（U+007F）が含まれる場合は構文エラーになります。
 
 ```csharp
 using Toml;
