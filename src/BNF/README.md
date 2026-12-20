@@ -6,7 +6,7 @@ ABNF、EBNF、TOML を一つの .NET Standard 2.0 ライブラリで扱います
 
 - [ABNF](ABNF/README.md) でバイト列やコマンドライン引数の文法を定義する
 - [EBNF](EBNF/README.md) で文字列、繰り返し、予約語の除外、特殊列を扱う
-- [TOML](Toml/README.md) で設定ファイルを読み込み、キーや配列を検索する
+- [TOML](Toml/README.md) で設定ファイルを読み込み、キーを検索して型付きの値を取得する
 
 リポジトリのルートで次のコマンドを実行し、利用側プロジェクトに参照を追加します。`MyApp` は自分のプロジェクトに置き換えてください。
 
@@ -21,7 +21,7 @@ dotnet add MyApp reference src/BNF/Bnf.csproj
 | `Bnf` | `BnfRule`、`BnfExpression`、`BnfByteParser`、`BnfByteMatch`、`BnfByteMatchList`、`BnfParseException` | 規則、式、照合、結果検索、エラー位置 |
 | `Abnf` | `AbnfParser`、`AbnfByteParser`、`AbnfCommandParser` | ABNF の文法解析と組み込み規則 |
 | `Ebnf` | `EbnfParser`、`EbnfByteParser`、`EbnfCommandParser`、`EbnfSyntaxMode` | EBNF の文法解析と特殊列 |
-| `Tom` | `TomlParser`、`TomlDocument`、`TomlNode` | TOML の読み込みとツリー検索 |
+| `Toml` | `TomlParser`、`TomlDocument`、`TomlNode` | TOML の読み込みとツリー検索 |
 
 ## ABNF と EBNF の共通処理
 
@@ -48,7 +48,7 @@ ABNF の規則名は大文字・小文字を区別せず、EBNF では区別し�
 
 ## 検索式
 
-`BnfByteMatch` のインデクサーは子孫の規則名を、`TomlDocument` と `TomlNode.FindByKey` は子孫のキーを検索します。起点自身は含みません。結果は親から子への深さ優先順で、該当なしなら空の一覧です。
+`BnfByteMatch` のインデクサーは子孫の規則名を、TOML の `ITomlSearch` を実装する文書・ノード・検索結果では、文字列のインデクサーと `FindByKey` が子孫のキーを検索します。起点自身は含みません。結果は親から子への深さ優先順で、該当なしなら空の一覧です。
 
 | 式 | 検索対象 |
 |---|---|

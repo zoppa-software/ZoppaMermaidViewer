@@ -167,7 +167,7 @@ dotnet run --project src/ZoppaMermaidViewer -c Release --no-build -- sample.mmd
 
 ## 開発者向け
 
-文法の定義と照合には [ABNF](src/BNF/ABNF/README.md) と [EBNF](src/BNF/EBNF/README.md)、設定ファイルの読み込みには [TOML](src/BNF/Toml/README.md) の利用例があります。参照の追加方法と検索式は [Bnf の共通 README](src/BNF/README.md) を参照してください。
+文法の定義と照合には [ABNF](src/BNF/ABNF/README.md) と [EBNF](src/BNF/EBNF/README.md)、設定ファイルの読み込みには [TOML](src/BNF/Toml/README.md) の利用例があります。TOML の解説には、[型付きの値取得](src/BNF/Toml/README.md#型を指定して値を読む) と [旧 API からの移行](src/BNF/Toml/README.md#旧-api-からの移行) を掲載しています。参照の追加方法と検索式は [Bnf の共通 README](src/BNF/README.md) を参照してください。
 
 設計の背景、構成図、プレビューの処理順序、入出力仕様、テストと配布の手順は[設計書](design_doc.md)にまとめています。
 

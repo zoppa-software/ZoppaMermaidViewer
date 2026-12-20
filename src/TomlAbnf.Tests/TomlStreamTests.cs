@@ -1,5 +1,5 @@
 using System.Text;
-using Tom;
+using Toml;
 using Xunit;
 
 namespace TomlAbnf.Tests
@@ -23,11 +23,11 @@ namespace TomlAbnf.Tests
             using var input = new ChunkStream(Encoding.UTF8.GetBytes(text));
             var doc = Parser.ParseDocument(input);
             Assert.True(input.CanRead);
-            var entries = Assert.IsType<TomlArray>(doc.Root["a"]);
+            var entries = Assert.IsType<TomlArray>(Assert.Single(doc["a"]));
             var first = Assert.IsType<TomlTable>(entries[0]);
-            Assert.Equal(2, Assert.IsType<TomlArray>(first["x"]).Items.Count);
-            Assert.Equal("猫#\n[abc]", Assert.IsType<TomlScalar>(first["s"]).Value);
-            Assert.Equal("end", Assert.IsType<TomlScalar>(Assert.IsType<TomlTable>(entries[1])["s"]).Value);
+            Assert.Equal(2, Assert.IsType<TomlArray>(first.Values["x"]).Items.Count);
+            Assert.Equal("猫#\n[abc]", Assert.IsType<TomlScalar>(first.Values["s"]).Value);
+            Assert.Equal("end", Assert.IsType<TomlScalar>(Assert.IsType<TomlTable>(entries[1]).Values["s"]).Value);
         }
 
         [Theory]

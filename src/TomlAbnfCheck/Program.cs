@@ -1,4 +1,4 @@
-using Tom;
+using Toml;
 
 namespace TomlAbnfCheck;
 
@@ -6,6 +6,24 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        try {
+            var file = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Samples"), "example.toml");
+            if (file.Length == 0) {
+                throw new FileNotFoundException("検証用の TOML ファイルがありません。");
+            }
+            var parser = TomlParser.Create();
+            var document = parser.ParseFile(file[0]);
+
+            Console.WriteLine(document["title"].Single().Value);
+            Console.WriteLine(document["server > host"].Single().Value);
+
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException
+            or KeyNotFoundException or ArgumentException or InvalidOperationException or NotSupportedException) {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
         try
         {
             var parser = TomlParser.Create();

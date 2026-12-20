@@ -1,4 +1,4 @@
-using Tom;
+using Toml;
 using Xunit;
 
 namespace TomlAbnf.Tests;
@@ -31,8 +31,8 @@ public sealed class TomlAbnfGrammarTests
         Assert.True(match is not null, $"{name} stopped at byte {offset} of {input.Length}.");
         var expected = TomlDocument.FromMatch(match);
         var streamed = Parser.ParseFile(path);
-        Assert.Equal(expected[""].Select(n => (n.Key, n.GetType(), (n as TomlScalar)?.Raw)),
-            streamed[""].Select(n => (n.Key, n.GetType(), (n as TomlScalar)?.Raw)));
+        Assert.Equal(expected.FindByKey("").Select(n => (n.Key, n.GetType(), (n as TomlScalar)?.Raw)),
+            streamed.FindByKey("").Select(n => (n.Key, n.GetType(), (n as TomlScalar)?.Raw)));
     }
 
     [Theory]
