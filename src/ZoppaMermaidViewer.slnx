@@ -1,5 +1,8 @@
 <Solution>
-  <Project Path="ABNF/Abnf.csproj" />
+  <Project Path="BNF/Bnf.csproj" />
+  <Project Path="Bnf.Tests/Bnf.Tests.csproj" />
+  <Project Path="TomlAbnfCheck/TomlAbnfCheck.csproj" />
+  <Project Path="TomlAbnf.Tests/TomlAbnf.Tests.csproj" />
   <Project Path="ZoppaMermaidViewer.Tests/ZoppaMermaidViewer.Tests.csproj" />
   <Project Path="ZoppaMermaidViewer/ZoppaMermaidViewer.csproj" />
 </Solution>

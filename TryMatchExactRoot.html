@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TryMatchExactRoot の判定手順 ｜ ABNF 照合図解</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#183249;font:16px/1.85 "Yu Gothic UI",Meiryo,sans-serif}main,header>div,nav div{max-width:1030px;margin:auto;padding:0 5%}header{background:#102d42;color:white;padding:48px 0 40px}small,h2 span,figcaption{font:bold 13px/1.6 Consolas,monospace;letter-spacing:.09em;color:#087567}header small{color:#79e6c5}h1{font-size:clamp(29px,5vw,50px);margin:10px 0;line-height:1.35}header p{color:#d3e2ea;margin:10px 0 24px}nav{background:white;border-bottom:1px solid #d6e1e1}nav div{display:flex;gap:18px;flex-wrap:wrap;padding-block:14px}a{color:#116558;text-decoration:none;font-weight:bold;font-size:14px}a:hover{text-decoration:underline}section{margin:48px 0;scroll-margin:16px}h2{font-size:clamp(21px,3vw,28px);line-height:1.45}h2 span{display:block}figure{margin:20px 0;background:white;padding:clamp(14px,3vw,28px);border-radius:16px;border:1px solid #d9e3e2;break-inside:avoid}figcaption{margin-bottom:16px}code,pre,.mono{font-family:Consolas,monospace;overflow-wrap:anywhere}code{background:#e2ecee;color:#134561;border-radius:4px;padding:2px 5px}pre{white-space:pre-wrap;margin:0;color:#eaf5fa;background:#18384f;padding:16px;border-radius:10px;line-height:1.6}.row,.cells,.controls{display:flex;align-items:center;gap:10px}.row{justify-content:center}.row>b,.box,.cells b{flex:1;text-align:center;background:#e9f0f6;padding:12px 6px;border-radius:9px;overflow-wrap:anywhere}.row i{font:24px monospace;color:#49837d}.row em,.box em{display:block;font-size:13px;font-weight:400;font-style:normal}.green,.cells .hit{background:#d2f4e8!important;color:#075747}.gold{background:#ffebc7!important;color:#784500}.red{background:#ffe2dc!important;color:#8a3222}.down{text-align:center;color:#087567;font-weight:bold;padding:6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid>*{min-width:0}.grid figure{margin:0}.cells{gap:5px;font:700 20px/1.5 Consolas,monospace}.cells b{position:relative}.ticks{display:flex;justify-content:space-between;font:14px/2 Consolas,monospace;color:#456275}.controls{flex-wrap:wrap;margin-top:15px}button,select{background:white;border:1px solid #acc2c8;border-radius:7px;font:inherit;padding:5px 13px;color:#16384d;cursor:pointer}button:last-child{background:#08695f;color:white}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){box-shadow:0 0 0 2px #79cdb9}#note{min-height:5em;border-left:4px solid #13937c;padding-left:14px}#trace{margin:14px 0}.pill{display:inline-block;padding:3px 11px;margin:3px;border-radius:6px;background:#24475e;color:white;font:16px/1.8 Consolas,monospace}header .cells{max-width:410px;color:#123247}.rail{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.rail div{border-top:4px solid #adc7ca;padding:8px 0;font-size:14px}.rail .on{border-color:#008270;color:#006553;font-weight:bold}details{border-top:1px solid #d6e2e2;padding:10px 0}summary{cursor:pointer;font-weight:bold}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:9px;text-align:left;border-bottom:1px solid #dfe9ea;overflow-wrap:anywhere}th{background:#e9f0f6}p{margin:12px 0}.hint{font-size:14px;color:#475f70}footer{border-top:1px solid #bdced4;padding:20px 0 50px} @media(max-width:620px){.grid{grid-template-columns:1fr}.row{flex-direction:column;gap:5px}.row>b,.row>.box{width:100%}.row i{transform:rotate(90deg)}.rail div,td,th{font-size:13px}td,th{padding:5px}section{margin:32px 0}nav div{gap:8px 16px}}@media print{nav,.controls{display:none}body{font-size:10pt}*{print-color-adjust:exact}h2{break-after:avoid}section{margin:20px 0}figure{padding:14px}}
+
+
+header h1{font-family:Consolas,monospace;font-size:clamp(23px,6vw,51px)}.row>b{min-width:0}.box{min-width:0}.row{font-size:15px}.row i{flex:none}header .row{color:#173649;max-width:620px}header .row i{color:#74d6bd}figure strong{overflow-wrap:anywhere}.tree{padding:12px 16px;border:2px solid #22897c;border-radius:11px;background:#eaf8f3;font:600 16px/1.7 Consolas,monospace}.tree .tree{margin:7px 0 0 5%;background:white;border-color:#6ea4bb}.tree .tree .tree{background:#203e53;color:white;border-color:#203e53}.tree small{float:right;color:inherit}.tree:after{clear:both;content:"";display:block}.step{border-left:3px solid #70bcac;padding:6px 14px;margin:12px 0;overflow-wrap:anywhere}.step b{display:block;color:#126554}.lane{display:grid;grid-template-columns:1.25fr 32px 1fr;align-items:center;gap:5px}.lane>i{text-align:center;color:#187564;font-style:normal}.lane>.box{font-size:14px}.lane>.down{font-size:13px}.controls select{width:100%;max-width:100%}.controls label{flex:1;min-width:160px}#demo label{font-weight:bold}#demo pre{margin:15px 0}.row .box{flex:1}.legend{color:#cae0e8;font-size:14px}section h2{overflow-wrap:anywhere} @media(max-width:520px){.lane{grid-template-columns:1fr 18px 1fr}.lane .box{font-size:13px}.tree{padding:7px}.tree small{font-size:11px}}@media print{.controls{display:block}details>p{display:block}h2{margin-top:8px}}
+</style></head><body>
+<header><div><small>ABNF　/　MATCH SESSION　　実装図解</small>
+<h1>TryMatchExactRoot</h1>
+<p>入力全体に一致するかを、照合する範囲を先に絞って判定します。<br>読み解く鍵は、戻り値と <b>out match</b> の役割を分けることです。</p>
+<div class="row"><b class="green">bool<em>この方法で判定できたか</em></b><i>＋</i><b>out match<em>一致結果があるか</em></b></div></div></header>
+<nav><div><a href="#s1">01 全体像</a><a href="#s2">02 別名の追跡</a><a href="#s3">03 判定の順序</a><a href="#s4">04 範囲の決定</a><a href="#s5">05 ツリー復元</a><a href="#s6">06 呼び出し元</a><a href="#s7">07 操作例</a></div></nav>
+<main>
+<section id="s1"><h2><span>01　/　戻り値の読み方</span>false のとき、照合はまだ続く</h2>
+<p><code>Parse</code> は、まず <code>TryMatchExactRoot</code> に「この規則は照合範囲を先に絞って判定できるか」を問い合わせます。答えが <code>false</code> なら、<strong>一致するかどうかは未判定</strong>です。そこで <code>Parse</code> は通常の照合に進みます。</p>
+<figure><figcaption>図 01　戻り値と一致結果の組み合わせ</figcaption>
+<pre>bool TryMatchExactRoot(Rule root, out BnfByteMatch? match)</pre>
+<div class="down">↓</div><div class="row"><b class="green">true ＋ 結果あり<em>入力全体に一致</em></b><b class="red">true ＋ null<em>不一致が確定</em></b><b class="gold">false ＋ null<em>この方法では判定できない</em></b></div>
+<p><code>match</code> が <code>null</code> のときは、左側の戻り値も確認します。<code>true</code> なら不一致が確定し、<code>false</code> なら判定はこれからです。</p></figure>
+<figure><figcaption>図 01補足　同じ規則に a と b を入力して比べる</figcaption>
+<pre>root = "a"</pre>
+<p>この規則が要求するのは、文字 a が一つだけの入力です。入力を変えても、最初に調べる規則の形は同じです。</p>
+<div class="box"><strong>① TryMatchExactRoot が規則の形を調べる</strong><em>右辺は文字列リテラル一つだけ。右再帰、連結、上限付き反復のどれにも該当しません。</em></div>
+<div class="down">↓ この段階では入力の文字を比較していません</div>
+<div class="box gold"><strong>どちらの入力でも false ＋ null</strong><em>TryMatchExactRoot の処理はここで終了します。</em></div>
+<div class="down">↓ ② Parse が通常の照合に進む</div>
+<div class="box"><strong>③ MatchLiteral が規則の文字と入力を比較する</strong></div>
+<div class="grid">
+<div><div class="down">↓ 入力 a</div><div class="box green"><strong>a と a が一致</strong><em>1 バイトを消費し、入力末尾に到達</em></div><div class="down">↓</div><div class="box green">Parse は一致結果を返す<em>root [0, 1) a</em></div></div>
+<div><div class="down">↓ 入力 b</div><div class="box red"><strong>a と b は不一致</strong><em>ほかに試せる候補がない</em></div><div class="down">↓</div><div class="box red">Parse は null を返す<em>入力全体に一致する結果なし</em></div></div>
+</div>
+<p>この例で入力によって変わるのは、通常の照合を終えた <code>Parse</code> の結果です。<a href="#s7">図 11 の操作例で両方の入力を試す</a></p></figure>
+<figure><figcaption>図 02　入口から戻り値まで</figcaption>
+<div class="lane"><div class="box">① 別名規則をたどる</div><i>→</i><div class="box gold">循環・未定義なら false</div>
+<div class="down">↓ 照合対象が決まる</div><div></div><div></div>
+<div class="box">② 右再帰・連結・反復を調べる</div><i>→</i><div class="box gold">どれでも判定できなければ false</div>
+<div class="down">↓ 判定できた</div><div></div><div></div>
+<div class="box">③ match があるか</div><i>→</i><div class="box red">なければ true ＋ null</div>
+<div class="down">↓ 一致した</div><div></div><div></div>
+<div class="box">④ 別名があれば親に戻す</div><i>→</i><div class="box green">true ＋ 開始規則の結果</div></div>
+</figure></section>
+<section id="s2"><h2><span>02　/　UnwrapGroup · visited · aliases</span>別名を記録して、照合する規則まで進む</h2>
+<p>開始時は <code>rule = root</code>、<code>match = null</code> です。定義が一つだけで、外側の丸括弧を外すと規則参照だけが残る間、参照先へ進みます。</p>
+<figure><figcaption>図 03　入力 aaa を使った例</figcaption>
+<pre>root   = (packet)
+packet = body
+body   = 1*3"a"</pre><div class="down">↓</div>
+<div class="row"><b>root<em>括弧の中は参照</em></b><i>→</i><b>packet<em>右辺は参照だけ</em></b><i>→</i><b class="green">body<em>反復なので停止</em></b></div>
+<table><tr><th>現在の rule</th><th>visited（集合）</th><th>aliases（順序あり）</th></tr><tr><td>root</td><td>未作成</td><td>未作成</td></tr><tr><td>packet</td><td>{ root }</td><td>[ root ]</td></tr><tr><td>body</td><td>{ root, packet }</td><td>[ root, packet ]</td></tr></table>
+<p class="hint">visited は同じ規則を再訪したかの判定に使います。aliases は一致後に親を作るため、参照元を順番に保存します。body 自体は入りません。</p></figure>
+<figure><figcaption>図 04　別名の追跡を中断する二つの条件</figcaption><div class="grid"><div><pre>root = link
+link = root</pre><div class="down">root → link → root</div><div class="box gold">visited.Add が false<em>同じ規則を再訪</em></div></div>
+<div><pre>root = missing
+; missing の定義なし</pre><div class="down">root → missing</div><div class="box gold">TryGetValue が false<em>参照先が未定義</em></div></div></div>
+<p>どちらもここでは <code>false</code> を返します。通常照合で未定義の規則参照に到達すると <code>InvalidOperationException</code> が発生します。</p></figure></section>
+<section id="s3"><h2><span>03　/　短絡評価</span>どの照合メソッドが呼ばれるか</h2>
+<figure><figcaption>図 05　複合条件を評価順に分解</figcaption>
+<div class="lane">
+<div class="box"><strong>TryMatchRequiredSequence</strong><em>右再帰や連結で判定できたか</em></div><i>→</i><div class="box green">true なら判定完了<em>反復の判定を省略</em></div>
+<div class="down">↓ false</div><div></div><div></div>
+<div class="box"><strong>GetBoundedRepetition</strong><em>右辺が上限付き反復だけか</em></div><i>→</i><div class="box gold">null なら false を返す</div>
+<div class="down">↓ 反復式あり</div><div></div><div></div>
+<div class="box"><strong>TryMatchBoundedRange</strong><em>区間 [0, 入力長) を判定できたか</em></div><i>→</i><div class="box gold">false なら false を返す</div>
+<div class="down">↓ true</div><div></div><div></div>
+<div class="box green">判定完了</div><i>→</i><div class="box">match の有無を確認</div></div>
+<details><summary>実装の条件式と見比べる</summary><pre>if (!TryMatchRequiredSequence(rule, out match)
+    &amp;&amp; (GetBoundedRepetition(rule) is not { } repetition
+        || !TryMatchBoundedRange(rule, repetition,
+            0, _source.Length, out match))) {
+    return false;
+}</pre><p>最初の呼び出しが true なら、否定した値は false です。&amp;&amp; の右側は評価されません。反復式がなければ || の左側が true になり、範囲照合は呼ばれません。</p></details></figure></section>
+<section id="s4"><h2><span>04　/　照合範囲</span>入力のどこを調べるか</h2>
+<figure><figcaption>図 06　右再帰は末端から深さを求める</figcaption><pre>root = "a" root / "!"      入力 aa!</pre>
+<div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span></div><div class="cells"><b>a</b><b>a</b><b class="hit">!</b></div>
+<div class="down">↓ 末端の 1 バイトを除く</div>
+<div class="row"><b>残り 2 バイト</b><i>÷</i><b>接頭部の幅 1</b><i>＝</i><b class="green">再帰 2 回</b></div>
+<p>末端が一致し、残りの長さが接頭部の幅で割り切れることを確認します。各位置で実際に a が一致したら、末端から親を作ります。</p>
+<pre>root [0, 3) aa!
+  root [1, 3) a!
+    root [2, 3) !</pre></figure>
+<figure><figcaption>図 07　連結では前後の固定幅を差し引く</figcaption><pre>root = "[" body "]"
+body = 1*3"a"             入力 [aa]</pre>
+<div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div><div class="cells"><b>[</b><b class="hit">a</b><b class="hit">a</b><b>]</b></div>
+<div class="down">↓ 左右から 1 バイトずつ確保</div><div class="row"><b>開始 0 → 1</b><b class="green">body [1, 3)</b><b>終了 4 → 3</b></div>
+<p>対象の区間を先に決めても、前後の文字が正しいとは限りません。最後に固定幅の要素も照合し、規則参照の結果を入力順に並べます。</p>
+<details><summary>区切りや後続規則を使う場合</summary><p>上限付きの二つのフィールド、1 バイトの区切り、固定幅の末尾からなる形では、区切りが一意で左フィールドがそのバイトを消費できないことを確認し、左右を別のセッションで調べます。</p><p>右再帰に終端式の選択肢を持つ規則が続く場合は、末尾に合う候補から右再帰の末端と幅に合う最も手前の境界を選び、接頭部も検証します。</p></details></figure>
+<figure><figcaption>図 08　上限付き反復で一致できる長さを絞る</figcaption>
+<pre>body = 1*3"a"        最大 3 回 × 1 バイト ＝ 3 バイト</pre>
+<div class="step"><b>aaa　／　最大長と同じ</b><div class="cells"><b class="hit">a</b><b class="hit">a</b><b class="hit">a</b></div>3 回とも a に一致</div><div class="step"><b>aax　／　最大長と同じ</b><div class="cells"><b class="hit">a</b><b class="hit">a</b><b class="red">x</b></div>3 回目が不一致</div><div class="step"><b>aaaa　／　最大長を超過</b><div class="cells"><b class="hit">a</b><b class="hit">a</b><b class="hit">a</b><b class="red">a</b></div>比較前に不一致が確定</div><div class="step"><b>aa　／　最大長より短い</b><div class="cells"><b class="hit">a</b><b class="hit">a</b></div>反復候補から末尾を探す</div>
+<p>最大長と入力長が同じで、最長の選択肢が一つなら、その選択肢だけを上限回数使う経路に絞れます。最大長より短ければ、規則参照の有無に応じて候補を探索します。</p></figure></section>
+<section id="s5"><h2><span>05　/　aliases の復元</span>最後にたどった別名から親に戻す</h2>
+<figure><figcaption>図 09　図 03 の aaa が一致した後</figcaption>
+<div class="row"><b>body<em>直接照合した結果</em></b><i>→</i><b>packet (body)<em>aliases[1]</em></b><i>→</i><b class="green">root (packet (body))<em>aliases[0]</em></b></div>
+<div class="down">↓ 完成した BnfByteMatch</div><div class="tree">root <small>[0, 3)</small><div class="tree">packet <small>[0, 3)</small><div class="tree">body <small>[0, 3)</small><br>aaa</div></div></div>
+<p>親は直前の結果を唯一の子として保持します。別名をたどってもバイトを消費しないため、すべてのノードが同じ範囲を指します。別名がない場合と、結果が null の場合には復元を省略します。</p></figure></section>
+<section id="s6"><h2><span>06　/　MatchSession.Parse</span>不一致でも通常照合に進む理由</h2>
+<figure><figcaption>図 10　呼び出し元の判断</figcaption><table><tr><th>判定</th><th>追跡なし</th><th>追跡あり</th></tr><tr><td>一致</td><td class="green">結果を返す</td><td class="green">結果を返す</td></tr><tr><td>不一致</td><td class="red">null を返す</td><td class="gold">通常照合へ</td></tr><tr><td>判定できず</td><td class="gold">通常照合へ</td><td class="gold">通常照合へ</td></tr></table>
+<p>末尾から調べると、不一致が分かっても先頭から何バイト一致したかは分かりません。追跡が必要なら通常照合で先頭からの一致を記録します。</p>
+<pre>body = 1*3"a"   入力 aax</pre><div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span></div><div class="cells"><b class="hit">a</b><b class="hit">a</b><b class="red">x</b></div><div class="down">通常照合後　furthestOffset = 2</div></figure></section>
+<section id="s7"><h2><span>07　/　操作例</span>入力を変えて判定経路を比較する</h2>
+<figure id="demo"><figcaption>図 11　規則・入力・追跡設定と結果</figcaption>
+<div class="controls"><label>照合例<select id="sample"></select></label></div>
+<label><input type="checkbox" id="track"> 最遠一致位置を追跡する</label>
+<div id="output" aria-live="polite"></div>
+<p class="hint">掲載例の判定結果を切り替えて表示します。ブラウザー上で C# を実行する機能はありません。</p></figure></section>
+<footer>実装を追うときは、まず図 05 で呼び出されるメソッドを特定し、次に図 10 で呼び出し元の動作を確認してください。</footer>
+</main>
+<script>
+const alias='root = (packet)\npacket = body\nbody = 1*3"a"';
+const examples=[
+['別名と反復','aaa',alias,'root → packet → body','上限付き反復で 3 回一致し、packet、root の順に親を復元します。',1,'root [0, 3) aaa\n  packet [0, 3) aaa\n    body [0, 3) aaa'],
+['末尾の不一致','aax',alias,'root → packet → body','最長の経路で 3 番目の x が一致しません。',0,2],
+['上限超過','aaaa',alias,'root → packet → body','4 バイトは最大長 3 を超えるので不一致です。',0,3],
+['右再帰','aa!','root = "a" root / "!"','別名なし','TryMatchRequiredSequence で判定が完了します。',1,'root [0, 3) aa!\n  root [1, 3) a!\n    root [2, 3) !'],
+['単独のリテラル・一致','a','root = "a"','別名なし','規則の右辺は文字列一つだけです。入力を比較する前に、通常の照合へ進むことが決まります。',-1,'MatchLiteral で a と a が一致し、入力末尾に到達します。\nParse の戻り値　root [0, 1) a'],
+['単独のリテラル・不一致','b','root = "a"','別名なし','規則の右辺は文字列一つだけです。入力を比較する前に、通常の照合へ進むことが決まります。',-1,'MatchLiteral で a と b が一致せず、ほかの候補もありません。\nParse の戻り値　null'],
+['循環参照','a','root = link\nlink = root','root → link → root','訪問済みの root に戻った時点で判定を中断します。',-1,'通常照合でも候補が増えず、null を返します。'],
+['未定義の参照','a','root = missing','root → missing','規則辞書に missing がありません。',-1,'通常照合で InvalidOperationException が発生します。']];
+const sample=document.getElementById('sample'), track=document.getElementById('track'), output=document.getElementById('output');
+examples.forEach(([title,input],i)=>sample.add(new Option((i+1)+'　'+title+'　／　'+input,i)));
+function update(){
+ const [title,input,grammar,route,reason,result,info]=examples[sample.selectedIndex];
+ const fallback=result<0||result===0&&track.checked;
+ const line='TryMatchExactRoot<em>'+(result===1?'true ＋ 一致結果':result===0?'true ＋ null（不一致）':'false ＋ null（未判定）')+'</em>';
+ const detail=result===0?(track.checked?'先頭から再評価し、furthestOffset = '+info+'、戻り値は null です。':'不一致が確定したので null を返します。'):info;
+ output.innerHTML='<pre>'+grammar+'\n\n入力　'+input+'</pre><div class="step"><b>① 別名の追跡</b>'+route+'</div><div class="step"><b>② 判定</b>'+reason+'</div><div class="row"><b class="'+(result===1?'green':result===0?'red':'gold')+'">'+line+'</b><i>→</i><b>'+(fallback?'通常照合へ':'そのまま返す')+'</b></div><pre>'+detail+'</pre>';
+}
+sample.onchange=track.onchange=update;update();
+</script></body></html>

@@ -19,7 +19,7 @@
     <Content Include="Web\**\*"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
-    <ProjectReference Include="..\ABNF\Abnf.csproj" />
+    <ProjectReference Include="..\BNF\Bnf.csproj" />
   </ItemGroup>
 
 </Project>

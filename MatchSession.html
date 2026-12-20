@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MatchSession のしくみ ｜ ABNF 照合図解</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#183249;font:16px/1.85 "Yu Gothic UI",Meiryo,sans-serif}main,header>div,nav div{max-width:1030px;margin:auto;padding:0 5%}header{background:#102d42;color:white;padding:48px 0 40px}small,h2 span,figcaption{font:bold 13px/1.6 Consolas,monospace;letter-spacing:.09em;color:#087567}header small{color:#79e6c5}h1{font-size:clamp(29px,5vw,50px);margin:10px 0;line-height:1.35}header p{color:#d3e2ea;margin:10px 0 24px}nav{background:white;border-bottom:1px solid #d6e1e1}nav div{display:flex;gap:18px;flex-wrap:wrap;padding-block:14px}a{color:#116558;text-decoration:none;font-weight:bold;font-size:14px}a:hover{text-decoration:underline}section{margin:48px 0;scroll-margin:16px}h2{font-size:clamp(21px,3vw,28px);line-height:1.45}h2 span{display:block}figure{margin:20px 0;background:white;padding:clamp(14px,3vw,28px);border-radius:16px;border:1px solid #d9e3e2;break-inside:avoid}figcaption{margin-bottom:16px}code,pre,.mono{font-family:Consolas,monospace;overflow-wrap:anywhere}code{background:#e2ecee;color:#134561;border-radius:4px;padding:2px 5px}pre{white-space:pre-wrap;margin:0;color:#eaf5fa;background:#18384f;padding:16px;border-radius:10px;line-height:1.6}.row,.cells,.controls{display:flex;align-items:center;gap:10px}.row{justify-content:center}.row>b,.box,.cells b{flex:1;text-align:center;background:#e9f0f6;padding:12px 6px;border-radius:9px;overflow-wrap:anywhere}.row i{font:24px monospace;color:#49837d}.row em,.box em{display:block;font-size:13px;font-weight:400;font-style:normal}.green,.cells .hit{background:#d2f4e8!important;color:#075747}.gold{background:#ffebc7!important;color:#784500}.red{background:#ffe2dc!important;color:#8a3222}.down{text-align:center;color:#087567;font-weight:bold;padding:6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid>*{min-width:0}.grid figure{margin:0}.cells{gap:5px;font:700 20px/1.5 Consolas,monospace}.cells b{position:relative}.ticks{display:flex;justify-content:space-between;font:14px/2 Consolas,monospace;color:#456275}.controls{flex-wrap:wrap;margin-top:15px}button,select{background:white;border:1px solid #acc2c8;border-radius:7px;font:inherit;padding:5px 13px;color:#16384d;cursor:pointer}button:last-child{background:#08695f;color:white}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){box-shadow:0 0 0 2px #79cdb9}#note{min-height:5em;border-left:4px solid #13937c;padding-left:14px}#trace{margin:14px 0}.pill{display:inline-block;padding:3px 11px;margin:3px;border-radius:6px;background:#24475e;color:white;font:16px/1.8 Consolas,monospace}header .cells{max-width:410px;color:#123247}.rail{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.rail div{border-top:4px solid #adc7ca;padding:8px 0;font-size:14px}.rail .on{border-color:#008270;color:#006553;font-weight:bold}details{border-top:1px solid #d6e2e2;padding:10px 0}summary{cursor:pointer;font-weight:bold}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:9px;text-align:left;border-bottom:1px solid #dfe9ea;overflow-wrap:anywhere}th{background:#e9f0f6}p{margin:12px 0}.hint{font-size:14px;color:#475f70}footer{border-top:1px solid #bdced4;padding:20px 0 50px} @media(max-width:620px){.grid{grid-template-columns:1fr}.row{flex-direction:column;gap:5px}.row>b,.row>.box{width:100%}.row i{transform:rotate(90deg)}.rail div,td,th{font-size:13px}td,th{padding:5px}section{margin:32px 0}nav div{gap:8px 16px}}@media print{nav,.controls{display:none}body{font-size:10pt}*{print-color-adjust:exact}h2{break-after:avoid}section{margin:20px 0}figure{padding:14px}}
+</style>
+<header><div><small>ABNF　/　BYTE PARSER　＋　実装図解</small>
+<h1>MatchSession のしくみ</h1>
+<p>同じ規則を同じ位置から照合した結果を共有し、新しい一致が見つかるたびに参照元を再評価します。</p>
+<div class="cells"><b class="hit">a</b><b class="hit">b</b><b class="hit">b</b><b class="gold">End = 3</b></div>
+</div></header>
+<nav><div><a href="#s1">01 入口</a><a href="#s2">02 状態</a><a href="#s3">03 評価キュー</a><a href="#s4">04 左再帰</a><a href="#s5">05 式の照合</a><a href="#s6">06 反復</a><a href="#s7">07 失敗位置</a><a href="#s8">08 結果ツリー</a></div></nav>
+<main>
+<section id="s1"><h2><span>01　/　Parse</span>全体一致を判定する二つの経路</h2>
+<p>公開メソッドの <code>Parse</code> は、開始規則を確認してから、呼び出しごとに新しいセッションを作ります。入力位置はすべて先頭を 0 とするバイト単位です。</p>
+<figure><figcaption>図 01　照合経路の分岐</figcaption>
+<div class="row"><b>ParseCore<em>開始規則を解決</em></b><i>→</i><b>MatchSession.Parse<em>入力全体を受け取る</em></b></div>
+<div class="down">↓</div><div class="box gold"><strong>TryMatchExactRoot</strong><em>照合範囲を先に絞って判定できるか</em></div>
+<div class="grid"><div><div class="down">↓ 一致 ／ 追跡なしの不一致</div><div class="box green">その場で結果を返す<em>一致結果 または null</em></div></div>
+<div><div class="down">↓ 判定不能 ／ 追跡ありの不一致</div><div class="box">通常の照合へ<em>GetState → 評価キュー</em></div></div></div></figure>
+<details><summary>TryMatchExactRoot の true は何を表す？</summary><p>一致か不一致かを判定できたことです。結果が null なら不一致です。逆方向からの照合では先頭からの進み具合が分からないため、失敗位置が必要なら通常の照合を行います。</p>
+<pre>root = alias     → 別名をたどる
+alias = body     → body を直接照合
+成功時            ← root ( alias ( body ) ) の順に復元</pre>
+<p>固定幅の右再帰や、前後の固定幅要素・区切りで範囲が決まる連結を試し、次に上限付き反復を試します。別名が循環する場合や参照先が未定義の場合は通常の照合に委ねます。</p></details></section>
+<section id="s2"><h2><span>02　/　GetState · RuleState</span>規則名と開始位置で状態を共有する</h2>
+<figure><figcaption>図 02　入力 abb に対する一つの状態</figcaption>
+<div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span></div><div class="cells"><b class="hit">a</b><b class="hit">b</b><b>b</b></div>
+<p class="hint">緑の部分は [0, 2) 。位置 0 から 2 バイトを消費し、次に読む位置が 2 です。</p>
+<div class="row"><b>_states<em>キー (word, 0)</em></b><i>→</i><b class="green">RuleState<em>開始位置は固定</em></b><i>→</i><b>Matches<em>1 → a　／　2 → ab</em></b></div>
+<div class="down">↓ 同じ候補を追加順にも記録</div><pre>MatchEnds = [1, 2]     次に追加される終了位置は 3</pre></figure>
+<p>同じ開始位置から複数の長さで一致できます。同じ終了位置に別の経路で到達した場合は、<code>RegisterMatch</code> が最初の結果を残します。開始位置が違えば別の状態です。</p></section>
+<section id="s3"><h2><span>03　/　Schedule · Evaluate · RegisterMatch</span>参照先の結果が届いたら、参照元を再評価する</h2>
+<figure><figcaption>図 03　状態を処理する順序</figcaption>
+<div class="row"><b>Schedule<em>重複を除いて予約</em></b><i>→</i><b>_pending<em>先入れ先出し</em></b><i>→</i><b>Evaluate<em>各選択肢を照合</em></b></div>
+<div class="down">↓ 候補ごとに RegisterMatch</div>
+<div class="grid"><div class="box">既知の終了位置<em>追加せず次の候補へ</em></div><div class="box green">新しい終了位置<em>Matches と MatchEnds に登録</em></div></div>
+<div class="down">新規の場合のみ ↓</div>
+<div class="row"><b>MatchObservers<em>差分の再開位置を記録</em></b><i>→</i><b>Dependents<em>参照元の集合</em></b><i>→</i><b class="gold">Schedule に戻る</b></div></figure>
+<p>キューから取り出した直後に <code>IsQueued</code> を解除するため、評価中の状態自身も再予約できます。評価のたびに開始規則の候補を調べ、入力長と同じ終了位置があれば成功です。</p>
+<figure><figcaption>図 04　通常照合での親子の受け渡し</figcaption><pre>root = token / "x"
+token = "a"           入力 a</pre>
+<table><tr><th>評価対象</th><th>評価後のキュー</th><th>起きたこと</th></tr><tr><td>root @ 0</td><td>token @ 0</td><td>token に root を参照元として登録</td></tr><tr><td>token @ 0</td><td>root @ 0</td><td>a が一致し、root を再予約</td></tr><tr><td>root @ 0</td><td>空</td><td>token の結果を取り込み全体一致</td></tr></table></figure></section><section id="s4"><h2><span>04　/　LeftRecursionCursors</span>左再帰を一手ずつ追う</h2>
+<p>左再帰とは、規則の先頭で自分自身を参照する形です。この例では、最初に見つけた <code>a</code> を足場に、未処理の候補にだけ <code>b</code> を付け足します。</p>
+<figure><figcaption>図 05　操作できる照合例　／　通常照合</figcaption>
+<pre>word = word "b" / "a"</pre>
+<div class="controls"><label>入力 <select id="input"><option>abb</option><option>abx</option></select></label><button id="reset">最初へ</button><button id="prev">前へ</button><button id="next">次へ →</button></div>
+<div id="trace" aria-live="polite"></div>
+<p class="hint">実装の処理順に沿った解説用の例です。緑は現在の最長一致、赤は比較に失敗したバイトです。キューは各評価の直後を示します。</p></figure>
+<figure><figcaption>図 06　差分照合の対象</figcaption>
+<table><tr><th>評価</th><th>今回延ばす候補</th><th>新しい一致</th></tr>
+<tr><td>1 回目</td><td>まだなし</td><td>基底の a → 1</td></tr>
+<tr><td>2 回目</td><td>1 のみ</td><td>ab → 2</td></tr>
+<tr><td>3 回目</td><td>2 のみ</td><td>abb → 3 または不一致</td></tr></table>
+<p>左再帰の選択肢を評価する前に、読み取りの上限をその時点の候補数に固定します。カーソルが表すのは処理済みの候補数です。バイト位置とは別に管理します。</p></figure></section>
+<section id="s5"><h2><span>05　/　MatchRuleAlternative · Match</span>式を終了位置の候補に変換する</h2>
+<p>規則の選択肢ごとに、再帰や反復などで差分を利用できるか調べます。一般の式は <code>Match</code> が種類に応じて処理します。各候補は終了位置と子規則の列を持つ <code>Path</code> です。</p>
+<figure><figcaption>図 07　選択と連結　入力 ab</figcaption>
+<pre>root = ("a" / "ab") "b"</pre><div class="down">↓ 同じ位置 0 から二つの選択肢を照合</div>
+<div class="grid"><div><div class="box">"a" → 位置 1</div><div class="down">↓ 次の "b" を照合</div><div class="box green">位置 2 で全体一致</div></div><div><div class="box">"ab" → 位置 2</div><div class="down">↓ 次の "b" を照合</div><div class="box red">入力が尽きて不一致</div></div></div>
+<p>途中で最長の候補だけを残すと、左の成功経路を失います。連結では各候補の終了位置を次の式の開始位置にします。</p></figure>
+<figure><figcaption>図 08　終端の読み方</figcaption><div class="grid"><div><pre>%i"Ab"   入力 aB</pre><div class="down">↓ FoldAscii</div><div class="box green">ab ＝ ab<em>ASCII の大文字だけを小文字に変換</em></div></div>
+<div><pre>%x0100-01FF   入力 01 2A</pre><div class="down">↓ 上位バイトから読む</div><div class="box green">0x012A ＝ 298<em>256 以上 511 以下なので 2 バイト一致</em></div></div></div>
+<p>数値列は各値を上位バイトから比較します。追跡が不要で、解析済みのバイト列がある場合はまとめて比較します。</p></figure>
+<details><summary>省略・グループ・規則参照・自由記述の扱い</summary><p>省略可能な式は入力を消費しない候補を先に返します。グループは内側の式を照合します。規則参照では参照先の一致を子として保持します。未定義の規則参照は InvalidOperationException、自由記述は NotSupportedException になります。</p></details></section>
+<section id="s6"><h2><span>06　/　MatchRepetition</span>反復で使う探索方法を選ぶ</h2>
+<figure><figcaption>図 09　上から順に条件を確認</figcaption>
+<div class="row"><b>差分を使える上限なしの規則参照か</b><i>→</i><b class="green">参照先の更新を追跡<em>既存の経路を再利用</em></b></div><div class="down">該当しない ↓</div>
+<div class="row"><b>評価中に候補が安定し、0 回以上で上限なしか</b><i>→</i><b class="green">上限なしの探索<em>MatchUnboundedRepetition</em></b></div>
+<div class="down">該当しない ↓</div><div class="box">回数制限や依存関係を考慮して探索<em>MatchBoundedOrDependentRepetition</em></div></figure>
+<figure><figcaption>図 10　反復の終了候補　1*2"a" "b" に aab を入力</figcaption>
+<div class="row"><b>位置 0</b><i>→</i><b class="gold">位置 1<em>a を 1 回</em></b><i>→</i><b class="green">位置 2<em>a を 2 回</em></b><i>→</i><b class="green">位置 3<em>b が一致</em></b></div>
+<p>1 回でも最小回数を満たしますが、位置 1 の次の文字は a です。2 回の候補からだけ後続の b に進めます。</p></figure></section>
+<section id="s7"><h2><span>07　/　TrackMatchEnd</span>末尾まで読めても失敗する場合</h2>
+<figure><figcaption>図 11　同じ規則に三つの入力を渡す</figcaption><pre>word = "abc"</pre>
+<div class="cells" style="margin-top:12px"><b class="hit">a</b><b class="hit">b</b><b class="hit">c</b></div><p>成功　<code>furthestOffset = 3</code></p><div class="cells" style="margin-top:12px"><b class="hit">a</b><b class="hit">b</b><b class="red">x</b></div><p>不一致　<code>furthestOffset = 2</code></p><div class="cells" style="margin-top:12px"><b class="hit">a</b><b class="hit">b</b><b class="red">入力なし</b></div><p>不足　<code>furthestOffset = 2</code></p>
+<p>入力が ab なら 2 バイトとも一致していますが、必要な c がなく、戻り値は null です。全体一致の判定には戻り値を使います。</p></figure>
+<p>追跡中は文字列・数値列が 1 バイト一致するたびに最遠位置を更新します。数値範囲では整数全体が範囲内に入った時点で更新します。成功時は <code>ParseCore</code> が入力長を返します。</p></section>
+<section id="s8"><h2><span>08　/　ChildSequence · BnfByteMatch</span>子規則を照合順に並べる</h2>
+<figure><figcaption>図 12　連結した子の列を配列に展開</figcaption>
+<pre>root = A B C        入力 abc
+A = "a"   B = "b"   C = "c"</pre>
+<div class="down">↓ Concat は既存の列を共有</div>
+<div class="box"><strong>（（ A ＋ B ）＋ C ）</strong><div class="grid"><div class="box green">左の列　A ＋ B</div><div class="box gold">右の列　C</div></div></div>
+<div class="down">↓ 左、右の順に積み、右から取り出す</div>
+<div class="row"><b>C → 配列[2]</b><i>→</i><b>B → 配列[1]</b><i>→</i><b>A → 配列[0]</b></div>
+<div class="down">↓ 配列の先頭から読む</div><pre>root [0, 3) abc
+  A [0, 1) a
+  B [1, 2) b
+  C [2, 3) c</pre>
+<p>一致候補を登録するときに子の列を配列へ展開し、<code>FromOwnedArray</code> に渡します。子がなければ共有の空一覧を使います。</p></figure>
+<footer><small>実装を読む順番</small><p>入口は BnfByteParser の ParseCore、照合の中心は MatchSession の Parse です。範囲の確定は ExactMatching、連結と再帰は Concatenation、反復は Repetition の各部分クラスで追えます。</p></footer></section></main>
+<script>
+const el=id=>document.getElementById(id);
+let step=0;
+function render(){
+ const input=el('input').value, fail=step===3&&input==='abx', end=fail?2:step;
+ const notes=['開始位置 0 の状態を登録します。最初の評価を待っているため、候補はまだありません。','word 自身を参照元に登録します。まだ延ばせる候補がないため、もう一方の "a" が最初の候補になります。自分自身を再予約します。','位置 1 から "b" を照合し、終了位置 2 を追加します。再び見つかる "a" は登録済みなので無視します。',fail?'位置 2 の x が b と一致しません。新しい終了位置が増えず、キューが空になったので null を返します。':'位置 2 から "b" が一致し、終了位置 3 を登録します。再評価の予約が残っていても、入力長 3 に届いた時点で成功です。'];
+ el('trace').innerHTML='<div class="rail">'+['初期化','評価 1','評価 2','評価 3'].map((v,i)=>'<div class="'+(step===i?'on':'')+'">'+(step===i?'● ':'')+v+'</div>').join('')+'</div><div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span></div><div class="cells">'+[...input].map((c,i)=>'<b class="'+(i<end?'hit':fail?'red':'')+'">'+c+'</b>').join('')+'</div><p id="note">'+notes[step]+'</p><div class="grid"><div class="box">_pending<br><span class="pill">'+(fail?'空':'word @ 0')+'</span></div><div class="box">MatchEnds<br><span class="pill">['+[1,2,3].slice(0,end).join(', ')+']</span></div></div><div class="down">'+(step<3?'評価待ち':fail?'不一致　／　null':'全体一致　／　word [0, 3)')+'</div>';
+ el('prev').disabled=step===0;el('next').disabled=step===3;
+}
+el('next').onclick=()=>{step++;render()};el('prev').onclick=()=>{step--;render()};el('reset').onclick=()=>{step=0;render()};el('input').onchange=render;render();
+</script></html>

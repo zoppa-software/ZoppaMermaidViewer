@@ -1,0 +1,16 @@
+# Configuration
+title = "Demo"
+server.host = "localhost"
+
+[database]
+enabled = true
+ports = [8000, 8001, 8002]
+ratio = 0.75
+created = 2026-12-19T09:00:00+09:00
+limits = { min = 1, max = 10 }
+
+[[products]]
+name = 'Hammer'
+
+[[products]]
+name = "Nail"

@@ -70,7 +70,7 @@ flowchart LR
 | [Services](src/ZoppaMermaidViewer/Services) | ファイル入力、引数解析、WebView2 との通信、画像・ブック変換を担当する |
 | [Services/Editor](src/ZoppaMermaidViewer/Services/Editor) | 文字列とカーソル位置から補完候補や色分け範囲を算出する |
 | [Web](src/ZoppaMermaidViewer/Web) | Mermaid を実行し、SVG の生成、表示倍率の反映、PNG 化、図形情報抽出を行う |
-| [ABNF](src/ABNF) | .NET Standard 2.0 の文法解析ライブラリ。起動引数の構文解析に利用する |
+| [Bnf](src/BNF) | ABNF と EBNF を扱う .NET Standard 2.0 の文法解析ライブラリ。起動引数の構文解析に利用する |
 
 ### 4.2 MVVM の適用範囲
 
@@ -288,4 +288,4 @@ dotnet run --project src/ZoppaMermaidViewer -c Release --no-build -- --help
 | --- | --- | --- |
 | 2026-12-19 | 1.0 | 現行の GUI、CLI、編集支援、描画・出力処理と検証手順を初版として整理 |
 
-依存関係の版は [アプリのプロジェクト定義](src/ZoppaMermaidViewer/ZoppaMermaidViewer.csproj) と [ABNF のプロジェクト定義](src/ABNF/Abnf.csproj) で管理する。配布にあたっては [本体のライセンス](LICENSE) と [Mermaid のライセンス](src/ZoppaMermaidViewer/Web/Mermaid-LICENSE.txt) を確認する。
+依存関係の版は [アプリのプロジェクト定義](src/ZoppaMermaidViewer/ZoppaMermaidViewer.csproj) と [Bnf のプロジェクト定義](src/BNF/Bnf.csproj) で管理する。配布にあたっては [本体のライセンス](LICENSE) と [Mermaid のライセンス](src/ZoppaMermaidViewer/Web/Mermaid-LICENSE.txt) を確認する。

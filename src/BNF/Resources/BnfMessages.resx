@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="EmptySource" xml:space="preserve">
+    <value>規則または空行が必要です。</value>
+  </data>
+  <data name="RuleMustStartAtLineBeginning" xml:space="preserve">
+    <value>規則名は行頭から始めてください。</value>
+  </data>
+  <data name="RuleRequiresLineEnding" xml:space="preserve">
+    <value>規則の末尾に改行が必要です。</value>
+  </data>
+  <data name="InvalidRepetitionBounds" xml:space="preserve">
+    <value>反復の上限は下限以上である必要があります。</value>
+  </data>
+  <data name="ExcessiveNesting" xml:space="preserve">
+    <value>入れ子が深すぎます。</value>
+  </data>
+  <data name="ExpectedValuePrefix" xml:space="preserve">
+    <value>数値または文字列の接頭辞が必要です。</value>
+  </data>
+  <data name="ExpectedPrintableCharacterOrClosing" xml:space="preserve">
+    <value>印字可能な ASCII 文字または「{0}」が必要です。</value>
+  </data>
+  <data name="InvalidNumericRange" xml:space="preserve">
+    <value>数値範囲の終点は始点以上である必要があります。</value>
+  </data>
+  <data name="NumericValueTooLarge" xml:space="preserve">
+    <value>数値は 8 バイト（64 ビット）以内で指定してください。</value>
+  </data>
+  <data name="ExpectedDigit" xml:space="preserve">
+    <value>{0} 進数の数字が必要です。</value>
+  </data>
+  <data name="ExpectedRuleNameOrElement" xml:space="preserve">
+    <value>規則名または文法要素が必要です。</value>
+  </data>
+  <data name="ExpectedLineFeed" xml:space="preserve">
+    <value>改行が必要です。</value>
+  </data>
+  <data name="ExpectedCharacter" xml:space="preserve">
+    <value>「{0}」が必要です。</value>
+  </data>
+  <data name="MissingBaseRule" xml:space="preserve">
+    <value>追加定義「{0}」の前に通常定義が必要です。</value>
+  </data>
+  <data name="DuplicateBaseRule" xml:space="preserve">
+    <value>規則「{0}」の通常定義が重複しています。</value>
+  </data>
+  <data name="UndefinedStartRule" xml:space="preserve">
+    <value>開始規則「{0}」が定義されていません。</value>
+  </data>
+  <data name="UndefinedReferencedRule" xml:space="preserve">
+    <value>規則「{0}」が定義されていません。</value>
+  </data>
+  <data name="UnsupportedProse" xml:space="preserve">
+    <value>自由記述の要素はバイト列と照合できません。</value>
+  </data>
+  <data name="UnsupportedExpression" xml:space="preserve">
+    <value>式「{0}」はバイト列と照合できません。</value>
+  </data>
+  <data name="ParseErrorWithLocation" xml:space="preserve">
+    <value>{0} 行 {1} 列: {2}</value>
+  </data>
+  <data name="CommandParseFailed" xml:space="preserve">
+    <value>引数を解析できませんでした。{0}</value>
+  </data>
+  <data name="CommandArgumentPosition" xml:space="preserve">
+    <value>第{0}引数の{1}文字目「{2}」で停止しました。</value>
+  </data>
+  <data name="CommandArgumentEnd" xml:space="preserve">
+    <value>第{0}引数の末尾で停止しました（{1}文字一致）。</value>
+  </data>
+  <data name="CommandInputEnd" xml:space="preserve">
+    <value>入力の末尾で停止しました。</value>
+  </data>
+  <data name="InvalidQuerySyntax" xml:space="preserve">
+    <value>検索式が文法に一致しません。</value>
+  </data>
+  <data name="QueryStartExceedsEnd" xml:space="preserve">
+    <value>開始位置が終了位置を超えています。</value>
+  </data>
+  <data name="InvalidQueryBound" xml:space="preserve">
+    <value>検索範囲の位置には 0 以上の整数を指定してください。</value>
+  </data>
+  <data name="RecursiveExclusion" xml:space="preserve">
+    <value>除外側の規則参照が循環しています。</value>
+  </data>
+  <data name="EmptyGrammar" xml:space="preserve">
+    <value>規則を一つ以上定義してください。</value>
+  </data>
+  <data name="DuplicateRule" xml:space="preserve">
+    <value>規則「{0}」が重複しています。</value>
+  </data>
+  <data name="UndefinedRule" xml:space="preserve">
+    <value>規則「{0}」が定義されていません。</value>
+  </data>
+  <data name="ExpectedDefinition" xml:space="preserve">
+    <value>規則名の後に「=」または「::=」が必要です。</value>
+  </data>
+  <data name="ExpectedTerminator" xml:space="preserve">
+    <value>規則の末尾に「;」または「.」が必要です。</value>
+  </data>
+  <data name="ExpectedElement" xml:space="preserve">
+    <value>文字列、規則名、または括弧で囲んだ式が必要です。</value>
+  </data>
+  <data name="TooDeep" xml:space="preserve">
+    <value>式の入れ子が深すぎます。</value>
+  </data>
+  <data name="UnclosedLiteral" xml:space="preserve">
+    <value>文字列の引用符が閉じていません。</value>
+  </data>
+  <data name="ExpectedName" xml:space="preserve">
+    <value>規則名が必要です。</value>
+  </data>
+  <data name="ExpectedToken" xml:space="preserve">
+    <value>「{0}」が必要です。</value>
+  </data>
+  <data name="UnclosedComment" xml:space="preserve">
+    <value>コメントが閉じていません。</value>
+  </data>
+  <data name="UnclosedSpecial" xml:space="preserve">
+    <value>特殊列を閉じる「?」がありません。</value>
+  </data>
+  <data name="EmptySpecial" xml:space="preserve">
+    <value>特殊列の名前が空です。</value>
+  </data>
+  <data name="RecursiveException" xml:space="preserve">
+    <value>例外演算子の除外側に再帰規則「{0}」を使用できません。</value>
+  </data>
+  <data name="UnknownSpecial" xml:space="preserve">
+    <value>特殊列「{0}」の照合処理が登録されていません。</value>
+  </data>
+  <data name="InvalidSpecialWidth" xml:space="preserve">
+    <value>特殊列「{0}」の照合処理が不正なバイト数 {1} を返しました。</value>
+  </data>
+  <data name="InvalidSpecialName" xml:space="preserve">
+    <value>特殊列の名前には空白だけの文字列や「?」を使用できません。</value>
+  </data>
+  <data name="ExpectedIsoDefinition" xml:space="preserve">
+    <value>規則名の後に「=」が必要です。</value>
+  </data>
+  <data name="MissingTomlGrammarResource" xml:space="preserve">
+    <value>埋め込み TOML ABNF リソースが見つかりません。</value>
+  </data>
+  <data name="TomlSyntaxError" xml:space="preserve">
+    <value>TOML の構文エラー（バイト位置 {0}）。</value>
+  </data>
+  <data name="ExpectedTomlMatch" xml:space="preserve">
+    <value>toml 規則の一致結果が必要です。</value>
+  </data>
+  <data name="TomlKeyConflict" xml:space="preserve">
+    <value>キー「{0}」の定義が競合しています（バイト位置 {1}）。</value>
+  </data>
+  <data name="InvalidTomlUnicodeEscape" xml:space="preserve">
+    <value>無効な Unicode エスケープです。</value>
+  </data>
+  <data name="InvalidTomlDateTime" xml:space="preserve">
+    <value>TOML の日時「{0}」が不正です。</value>
+  </data>
+  <data name="UnexpectedTomlValueRule" xml:space="preserve">
+    <value>TOML の値に未対応の規則「{0}」が指定されました。</value>
+  </data>
+  <data name="InvalidTomlEscape" xml:space="preserve">
+    <value>TOML のエスケープシーケンス「\{0}」が不正です。</value>
+  </data>
+</root>
