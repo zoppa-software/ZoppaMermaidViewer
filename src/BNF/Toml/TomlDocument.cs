@@ -15,19 +15,19 @@ public sealed partial class TomlDocument : ITomlSearch
     public static TomlDocument FromMatch(BnfByteMatch match)
     {
         if (match is null) throw new ArgumentNullException(nameof(match));
-        if (match.RuleName != "toml" || match.Children is null
-            || (match.Length > 0 && match.Children.Count == 0)
-            || match.Children.Any(child => child.RuleName is not ("expression" or "newline")))
+        if (!TomlParser.IsTomlRoot(match))
         {
             throw new ArgumentException(BnfMessages.Get("ExpectedTomlMatch"), nameof(match));
         }
 
         var document = new TomlDocument();
-        document.Append(match, document._root, 0);
+        TomlTable? current = null;
+        var error = document.Append(match, ref current, 0);
+        if (error != null) throw error.ToException();
         return document;
     }
 
-    internal TomlTable Append(BnfByteMatch match, TomlTable? current, long offset)
+    internal TomlParseError? Append(BnfByteMatch match, ref TomlTable? current, long offset)
     {
         current ??= _root;
         foreach (var expression in match.Children.Where(c => c.RuleName == "expression"))
@@ -36,14 +36,16 @@ public sealed partial class TomlDocument : ITomlSearch
             {
                 if (item.RuleName == "keyval")
                 {
-                    Assign(current, item, offset);
+                    var error = Assign(current, item, offset);
+                    if (error != null) return error;
                 }
                 else if (item.RuleName == "table")
                 {
-                    current = OpenTable(_root, item.Children.Single(), offset);
+                    current = OpenTable(_root, item.Children.Single(), offset, out var error);
+                    if (current is null) return error;
                 }
             }
         }
-        return current;
+        return null;
     }
 }

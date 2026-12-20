@@ -4,16 +4,21 @@ namespace Toml;
 
 public sealed partial class TomlDocument
 {
-    private static FormatException Conflict(BnfByteMatch key, long offset)
-        => new(BnfMessages.Format("TomlKeyConflict", key.Value, offset + key.Offset));
+    private static TomlParseError Conflict(BnfByteMatch key, long offset)
+        => new(TomlErrorKind.DuplicateKey, BnfMessages.Format("TomlKeyConflict", key.Value, offset + key.Offset),
+            key.Source, key.Offset, offset);
 
-    private static (TomlTable Parent, string Name) Resolve(TomlTable parent, BnfByteMatch key, bool header, long offset)
+    private static TomlParseError? Resolve(ref TomlTable parent, BnfByteMatch key, bool header,
+        long offset, out string? resolvedName)
     {
+        resolvedName = null;
+        TomlParseError? error;
         // key = simple-key / dotted-key。引用符内のピリオドは分割しない。
         var first = key.Children[0];
         if (first.RuleName == "simple-key")
         {
-            return (parent, Decode(first.Value));
+            resolvedName = DecodeToken(first, offset, out error);
+            return error;
         }
 
         var parts = first.Children;
@@ -23,7 +28,8 @@ public sealed partial class TomlDocument
             {
                 continue;
             }
-            string name = Decode(parts[i].Value);
+            var name = DecodeToken(parts[i], offset, out error);
+            if (name is null) return error;
             if (!parent.Entries.TryGetValue(name, out var node))
             {
                 node = new TomlTable(TomlTable.Definition.Implicit);
@@ -36,25 +42,27 @@ public sealed partial class TomlDocument
             }
             if (node is not TomlTable table || table.IsInline)
             {
-                throw Conflict(key, offset);
+                return Conflict(key, offset);
             }
             if (!header)
             {
                 if (table.Origin == TomlTable.Definition.Header)
                 {
-                    throw Conflict(key, offset);
+                    return Conflict(key, offset);
                 }
                 table.Origin = TomlTable.Definition.Dotted;
             }
             parent = table;
         }
-        return (parent, Decode(parts[parts.Count - 1].Value));
+        resolvedName = DecodeToken(parts[parts.Count - 1], offset, out error);
+        return error;
     }
 
-    private static TomlTable OpenTable(TomlTable root, BnfByteMatch header, long offset)
+    private static TomlTable? OpenTable(TomlTable parent, BnfByteMatch header, long offset, out TomlParseError? error)
     {
         var key = header.Children.Single(c => c.RuleName == "key");
-        var (parent, name) = Resolve(root, key, true, offset);
+        error = Resolve(ref parent, key, true, offset, out var name);
+        if (name is null) return null;
         parent.Entries.TryGetValue(name, out var previous);
         if (header.RuleName == "array-table")
         {
@@ -65,7 +73,8 @@ public sealed partial class TomlDocument
             }
             if (previous is not TomlArray { IsTableArray: true } array)
             {
-                throw Conflict(key, offset);
+                error = Conflict(key, offset);
+                return null;
             }
             var element = new TomlTable(TomlTable.Definition.Header);
             array.Elements.Add(element);
@@ -83,17 +92,20 @@ public sealed partial class TomlDocument
             implicitTable.Origin = TomlTable.Definition.Header;
             return implicitTable;
         }
-        throw Conflict(key, offset);
+        error = Conflict(key, offset);
+        return null;
     }
 
-    private static void Assign(TomlTable table, BnfByteMatch pair, long offset)
+    private static TomlParseError? Assign(TomlTable parent, BnfByteMatch pair, long offset)
     {
         var key = pair.Children.Single(c => c.RuleName == "key");
-        var (parent, name) = Resolve(table, key, false, offset);
-        if (parent.Entries.ContainsKey(name))
-        {
-            throw Conflict(key, offset);
-        }
-        parent.Add(name, ReadValue(pair.Children.Single(c => c.RuleName == "val"), offset));
+        var error = Resolve(ref parent, key, false, offset, out var name);
+        if (name is null) return error;
+        if (parent.Entries.ContainsKey(name)) return Conflict(key, offset);
+
+        var value = ReadValue(pair.Children.Single(c => c.RuleName == "val"), offset, out error);
+        if (value is null) return error;
+        parent.Add(name, value);
+        return null;
     }
 }

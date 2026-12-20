@@ -25,6 +25,7 @@ namespace Bnf
 
         private readonly Lazy<AbnfByteParser> _parser;
         private readonly StringComparison _comparison;
+        private readonly bool _preserveUnicodeSpaces;
         private readonly Func<string, string>? _decode;
 
         // 文法ごとに解析した条件だけを保持し、検索対象や結果は共有しない。
@@ -34,10 +35,12 @@ namespace Bnf
         private readonly Queue<string> _insertionOrder = new();
         private readonly record struct Step(char Mode, string Name, int Start, int End);
 
-        internal TreeQuery(StringComparison comparison, string extraRules = "", Func<string, string>? decode = null)
+        internal TreeQuery(StringComparison comparison, string extraRules = "", Func<string, string>? decode = null,
+            bool preserveUnicodeSpaces = false)
         {
             _comparison = comparison;
             _decode = decode;
+            _preserveUnicodeSpaces = preserveUnicodeSpaces;
             _parser = new(() => new AbnfByteParser(AbnfParser.Parse(Grammar + "\r\n" + extraRules + "\r\n")));
         }
 
@@ -49,7 +52,7 @@ namespace Bnf
                 throw new ArgumentNullException(nameof(query));
             }
 
-            var text = query.Trim();
+            var text = _preserveUnicodeSpaces ? query.Trim(' ') : query.Trim();
             if (text.Length == 0)
             {
                 return empty ? new() : roots(false).ToList();

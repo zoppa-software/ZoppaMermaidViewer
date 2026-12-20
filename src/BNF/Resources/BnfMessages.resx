@@ -174,4 +174,7 @@
   <data name="InvalidTomlEscape" xml:space="preserve">
     <value>TOML のエスケープシーケンス「\{0}」が不正です。</value>
   </data>
+  <data name="InvalidTomlEncoding" xml:space="preserve">
+    <value>TOML の文字エンコーディングが不正です（バイト位置 {0}）。</value>
+  </data>
 </root>

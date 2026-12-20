@@ -5,8 +5,16 @@ namespace Toml;
 /// <summary>TOML の値を型変換せずに取得します。</summary>
 public static class TomlValueExtensions
 {
+    /// <summary>単一ノードの値を指定した型で取得します。</summary>
+    public static T GetValue<T>(this TomlNode node) => ((ITomlNode)node).GetValue<T>();
+
+    /// <summary>単一ノードの値が指定した型の場合に true を返します。</summary>
+    public static bool TryGetValue<T>(this TomlNode node, [NotNullWhen(true)] out T? value)
+        => ((ITomlNode)node).TryGetValue(out value);
+
     /// <summary>ノードの Value を指定した型で取得します。</summary>
     /// <exception cref="InvalidCastException">値を指定した型にキャストできません。</exception>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static T GetValue<T>(this ITomlNode node)
     {
         if (node is null) throw new ArgumentNullException(nameof(node));
@@ -14,6 +22,7 @@ public static class TomlValueExtensions
     }
 
     /// <summary>Value を指定した型で取得できなければ false を返し、value に既定値を設定します。</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static bool TryGetValue<T>(this ITomlNode node, [NotNullWhen(true)] out T? value)
     {
         if (node is null) throw new ArgumentNullException(nameof(node));
@@ -30,7 +39,10 @@ public static class TomlValueExtensions
     /// <exception cref="InvalidOperationException">検索結果が 0 件または複数件です。</exception>
     /// <exception cref="InvalidCastException">値を指定した型にキャストできません。</exception>
     public static T GetSingleValue<T>(this ITomlNodeList nodes)
-        => nodes.Single().GetValue<T>();
+    {
+        if (nodes is null) throw new ArgumentNullException(nameof(nodes));
+        return nodes.Single().GetValue<T>();
+    }
 
     /// <summary>検索結果が 1 件で、その値を指定した型で取得できたときに true を返します。</summary>
     public static bool TryGetSingleValue<T>(this ITomlNodeList nodes, [NotNullWhen(true)] out T? value)

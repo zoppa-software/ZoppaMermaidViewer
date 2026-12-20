@@ -11,7 +11,7 @@ public sealed partial class TomlDocument
         name =/ %x22 *( %x09 / %x20-21 / %x23-5B / %x5D-7E / %x80-FF / escaped ) %x22
         escaped = %x5C ( %x22 / %x5C / %x62 / %x66 / %x6E / %x72 / %x74 / %x75 4hex / %x55 8hex )
         hex = DIGIT / %x41-46 / %x61-66
-        """, Decode);
+        """, Decode, preserveUnicodeSpaces: true);
 
     /// <summary>文書全体で一致したノードを検索順に返します。</summary>
     public ITomlNodeList this[string query] => FindByKey(query);
@@ -29,6 +29,15 @@ public sealed partial class TomlDocument
 
     internal static TomlNodeList Search(IReadOnlyList<TomlNode> roots, string query)
     {
+        if (query is null) throw new ArgumentNullException(nameof(query));
+        try
+        {
+            TomlParser.StrictUtf8.GetByteCount(query);
+        }
+        catch (System.Text.EncoderFallbackException ex)
+        {
+            throw new FormatException(BnfMessages.Get("InvalidQuerySyntax"), ex);
+        }
         var matches = KeyQuery.Find<TomlNode>(query, roots.Count == 0,
             direct => EnumerateRoots(roots, direct),
             node => Enumerate(node, true), node => node.Key!);

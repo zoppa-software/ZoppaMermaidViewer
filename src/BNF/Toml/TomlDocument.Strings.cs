@@ -6,6 +6,20 @@ namespace Toml;
 
 public sealed partial class TomlDocument
 {
+    private static string? DecodeToken(BnfByteMatch token, long offset, out TomlParseError? error)
+    {
+        error = null;
+        try
+        {
+            return Decode(token.Value);
+        }
+        catch (FormatException ex)
+        {
+            error = new TomlParseError(TomlErrorKind.InvalidEscape, ex.Message, token.Source, token.Offset, offset);
+            return null;
+        }
+    }
+
     private static string Decode(string text)
     {
         if (text[0] != '"' && text[0] != '\'')

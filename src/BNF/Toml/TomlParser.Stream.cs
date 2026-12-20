@@ -7,14 +7,22 @@ public sealed partial class TomlParser
 {
     /// <summary>文書の解析に失敗すると false を返します。ファイルの入出力例外は呼び出し元に伝播します。</summary>
     public bool TryParseFile(string path, [NotNullWhen(true)] out TomlDocument? document)
-    {
-        using var input = File.OpenRead(path);
-        return TryParseDocument(input, out document);
-    }
+        => TryParseFile(path, out document, out _);
 
     /// <summary>現在位置から解析し、失敗すると false を返します。ストリームは閉じません。</summary>
     public bool TryParseDocument(Stream source, [NotNullWhen(true)] out TomlDocument? document)
-        => TryReadDocument(() => ParseDocument(source), out document);
+        => TryParseDocument(source, out document, out _);
+
+    public bool TryParseDocument(Stream source, [NotNullWhen(true)] out TomlDocument? document,
+        [NotNullWhen(false)] out TomlParseError? error)
+        => ReadDocument(source).TryGetDocument(out document, out error);
+
+    public bool TryParseFile(string path, [NotNullWhen(true)] out TomlDocument? document,
+        [NotNullWhen(false)] out TomlParseError? error)
+    {
+        using var input = File.OpenRead(path);
+        return TryParseDocument(input, out document, out error);
+    }
 
     /// <summary>UTF-8 ファイルを文ごとに読み込み、TOML のツリーを構築します。</summary>
     public TomlDocument ParseFile(string path)
@@ -25,16 +33,33 @@ public sealed partial class TomlParser
 
     /// <summary>現在位置から UTF-8 の文書を読み込みます。ストリームは閉じません。</summary>
     /// <remarks>結果のツリーに加え、処理中の文とその構文木をメモリに保持します。</remarks>
-    public TomlDocument ParseDocument(Stream source)
+    public TomlDocument ParseDocument(Stream source) => ReadDocument(source).GetDocument();
+
+    private TomlParseResult ReadDocument(Stream source)
     {
+        if (source is null) throw new ArgumentNullException(nameof(source));
         var document = new TomlDocument();
         TomlTable? current = null;
-        if (!TryParseStatements(source, (match, start) =>
-            current = document.Append(match, current, start), out long offset))
+        long offset = 0;
+        long previousLines = 0;
+        foreach (var statement in ReadStatements(source))
         {
-            throw new FormatException(BnfMessages.Format("TomlSyntaxError", offset));
+            var match = _parser.Parse("toml", statement, out int consumed);
+            var error = match is null
+                ? SyntaxError(statement, consumed, offset)
+                : document.Append(match, ref current, offset);
+            if (error != null)
+            {
+                error.AddPreviousLines(previousLines);
+                return new TomlParseResult(error);
+            }
+            offset += statement.Length;
+            foreach (byte b in statement)
+            {
+                if (b == '\n') previousLines++;
+            }
         }
-        return document;
+        return new TomlParseResult(document);
     }
 
     /// <summary>各文の構文木と読み込み開始点からのバイト位置を順に通知します。</summary>
@@ -54,7 +79,7 @@ public sealed partial class TomlParser
         offset = 0;
         foreach (var statement in ReadStatements(source))
         {
-            var match = Parse(statement, out int consumed);
+            var match = Register(_parser.Parse("toml", statement, out int consumed));
             if (match is null)
             {
                 offset += consumed;
