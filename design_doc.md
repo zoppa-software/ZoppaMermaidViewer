@@ -250,6 +250,7 @@ Excel では SVG の画面変換を逆変換して表示倍率の影響を除く
 ```powershell
 dotnet build src/ZoppaMermaidViewer.slnx -c Release
 dotnet test src/ZoppaMermaidViewer.slnx -c Release --no-build
+dotnet test src/Bnf.slnx -c Release
 dotnet run --project src/ZoppaMermaidViewer -c Release --no-build -- --help
 ```
 

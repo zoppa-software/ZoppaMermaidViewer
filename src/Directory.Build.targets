@@ -1,0 +1,6 @@
+<Project>
+  <!-- ソリューション外の Bnf にも呼び出し元のビルド構成を引き継ぐ。 -->
+  <PropertyGroup Condition="'$(SolutionName)' == 'ZoppaMermaidViewer'">
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
+</Project>

@@ -186,6 +186,7 @@ dotnet run --project src/ZoppaMermaidViewer -c Release --no-build -- sample.mmd
 
 ```powershell
 dotnet test src/ZoppaMermaidViewer.slnx -c Release
+dotnet test src/Bnf.slnx -c Release
 ```
 
 ## ライセンス
